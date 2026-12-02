@@ -38,3 +38,14 @@ class NotificationChannel(StrEnum):
     PUSH = "push"
     VOICE = "voice"
     EMAIL = "email"
+    
+class EventAlert(StrEnum):
+    
+    At_Event_Time:int
+    MINUTES: int
+    
+class NotificationStatus(StrEnum):
+    PENDING = "pending"
+    SENT = "sent"
+    FAILED = "failed"
+    CANCELLED = "cancelled"

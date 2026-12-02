@@ -1,12 +1,17 @@
 import uuid
 from datetime import datetime, timezone
+from typing import TYPE_CHECKING
 
-from sqlalchemy import UUID, Boolean, DateTime, ForeignKey, Index, String
+from sqlalchemy import UUID, Boolean, DateTime, ForeignKey, Index, Integer, String
 from sqlalchemy import Enum as SQLEnum
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database.base import Base
 from enums.enums import EventCategories, EventPriority, EventStatus, NotificationChannel
+from models.event_notifications import EventNotification
+
+if TYPE_CHECKING:
+    from models.event_notifications import EventNotification
 
 
 class Events(Base):
@@ -35,7 +40,6 @@ class Events(Base):
             ondelete="CASCADE"
         ),
         nullable=False,
-        index=True
     )
     
     title: Mapped[str] = mapped_column(
@@ -46,14 +50,15 @@ class Events(Base):
     
     category: Mapped[EventCategories] = mapped_column(
         
-        SQLEnum(
-            EventCategories,
-            name="event_categories",
-            values_callable=lambda e:[x.value for x in e]
-        ),
+        String(length=64),
         nullable=False,
-        default=EventCategories.PERSONAL
+        default=EventCategories.PERSONAL.value
         
+    )
+    
+    location: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True,
     )
     
     description: Mapped[str] = mapped_column(
@@ -63,37 +68,21 @@ class Events(Base):
     )
     
     priority: Mapped[EventPriority] = mapped_column(
-        SQLEnum(
-            EventPriority,
-            name="event_priority",
-            values_callable=lambda e: [x.value for x in e],
-        ),
+        
+        String(length=64),
         nullable=False,
-        default=EventPriority.NORMAL,
+        default=EventPriority.NORMAL.value,
     )
 
     status: Mapped[EventStatus] = mapped_column(
-        SQLEnum(
-            EventStatus,
-            name="event_status",
-            values_callable=lambda e: [x.value for x in e],
-        ),
-        nullable=False,
-        default=EventStatus.PENDING,
-    )
-    
-    notification_channel: Mapped[NotificationChannel] = mapped_column(
         
-        SQLEnum(
-            NotificationChannel,
-            name="notification_channel",
-            values_callable=lambda e: [x.value for x in e]
-            ),
+        String(length=64),
         nullable=False,
-        default=NotificationChannel.PUSH.value  
+        default=EventStatus.PENDING.value,
     )
     
-    starts_at: Mapped[datetime | None] = mapped_column(
+    
+    starts_at: Mapped[datetime] = mapped_column(
         
         DateTime(timezone=True),
         nullable=False
@@ -102,8 +91,9 @@ class Events(Base):
     ends_at: Mapped[datetime | None] = mapped_column(
         
         DateTime(timezone=True),
-        nullable=False
+        nullable=True
     )
+    
     
     timezone: Mapped[str] = mapped_column(
         
@@ -128,6 +118,14 @@ class Events(Base):
     recurrence_rule: Mapped[str | None] = mapped_column(
         String(500),
         nullable=True,
+    )
+    
+    notifications: Mapped[list["EventNotification"]] = relationship(
+        "EventNotification",
+        back_populates="event",
+        cascade="all, delete-orphan",
+        passive_deletes=True
+        
     )
     
     completed_at: Mapped[datetime | None] = mapped_column(
