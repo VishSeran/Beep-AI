@@ -7,6 +7,7 @@ from configs.settings import project_settings
 from database.base import Base
 from models.event_notifications import EventNotification
 from models.events import Events
+from models.user_sessions import UserSessions
 from models.users import User
 
 # this is the Alembic Config object, which provides
