@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import UUID, Boolean, DateTime, ForeignKey, String
+from sqlalchemy import UUID, Boolean, DateTime, ForeignKey, Index, String
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -12,6 +12,11 @@ from enums.enums import EventCategories, EventPriority, EventStatus, Notificatio
 class Events(Base):
     
     __tablename__ = "events"
+    
+    __table_args__ = (
+        Index("ix_events_user_starts_at", "user_id", "starts_at"),
+        Index("ix_events_user_status", "status", "status")
+    )
     
     id: Mapped[uuid.UUID] = mapped_column(
         
