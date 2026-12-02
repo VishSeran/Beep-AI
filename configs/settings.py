@@ -1,9 +1,11 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     
     OPENAI_API:str
+    DATABASE_URL: str = Field(validation_alias="DATABASE_URL")
     
     
     model_config = SettingsConfigDict(
