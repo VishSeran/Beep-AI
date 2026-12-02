@@ -14,8 +14,8 @@ class Events(Base):
     __tablename__ = "events"
     
     __table_args__ = (
-        Index("ix_events_user_starts_at", "user_id", "starts_at"),
-        Index("ix_events_user_status", "status", "status")
+        Index("ix_events_users_starts_at", "user_id", "starts_at"),
+        Index("ix_events_users_status", "user_id", "status")
     )
     
     id: Mapped[uuid.UUID] = mapped_column(
