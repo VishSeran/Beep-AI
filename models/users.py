@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from sqlalchemy import UUID, DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from database import Base
+from database.base import Base
 
 
 class User(Base):
