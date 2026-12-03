@@ -79,6 +79,29 @@ class UserRepository:
             except Exception:
                 logger.exception("Error in user get by id")
                 raise
+            
+        
+    def update_name(self, name:str, user:User) -> User:
+        
+        try:
+            
+            if not name or not name.strip():
+                raise ValueError("Name cannot be empty")
+            
+            user.name = name.strip()
+            self.db.commit()
+            self.db.refresh(user)
+            
+            return user
+            
+        except ValueError:
+            logger.exception("Value error in update name")
+            raise
+            
+        except Exception:
+            self.db.rollback()
+            logger.exception("Error in update name")
+            raise
         
         
     
