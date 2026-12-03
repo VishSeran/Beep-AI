@@ -24,6 +24,7 @@ class UserRepository:
             self.db.add(user)
             self.db.commit()
             self.db.refresh(user)
+            logger.info("New user has created successfully")
             
             return user
             
@@ -92,6 +93,7 @@ class UserRepository:
             user.name = name.strip()
             self.db.commit()
             self.db.refresh(user)
+            logger.info("User's name has updated successfully")
             
             return user
             
@@ -115,6 +117,7 @@ class UserRepository:
             user.hashed_password = hashed_password
             self.db.commit()
             self.db.refresh(user)
+            logger.info("User's password has updated successfully")
             
             return user
             
@@ -126,6 +129,23 @@ class UserRepository:
             self.db.rollback()
             logger.exception("Error in update password")
             raise   
+        
+    def delete(self, user:User):
+        
+        try:
+            
+            self.db.delete(user)
+            self.db.commit()
+            logger.info("User has deleted successfully")
+            
+        except ValueError:
+            logger.exception("Value error in delete user")
+            raise
+            
+        except Exception:
+            self.db.rollback()
+            logger.exception("Error in delete user")
+            raise 
         
     
         
