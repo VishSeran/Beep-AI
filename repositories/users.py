@@ -1,8 +1,9 @@
 
 import uuid
 
-from sqlalchemy.orm import Session
 from sqlalchemy import select
+from sqlalchemy.orm import Session
+
 from configs.logger import get_logger
 from models.users import User
 
@@ -103,6 +104,28 @@ class UserRepository:
             logger.exception("Error in update name")
             raise
         
+    
+    def update_password(self, hashed_password:str, user:User) -> User:
+        
+        try:
+            
+            if not hashed_password or not hashed_password.strip():
+                raise ValueError("Password cannot be empty")
+            
+            user.hashed_password = hashed_password
+            self.db.commit()
+            self.db.refresh(user)
+            
+            return user
+            
+        except ValueError:
+            logger.exception("Value error in update password")
+            raise
+            
+        except Exception:
+            self.db.rollback()
+            logger.exception("Error in update password")
+            raise   
         
     
         
