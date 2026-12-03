@@ -1,6 +1,8 @@
 
-from sqlalchemy.orm import Session
+import uuid
 
+from sqlalchemy.orm import Session
+from sqlalchemy import select
 from configs.logger import get_logger
 from models.users import User
 
@@ -26,6 +28,31 @@ class UserRepository:
             
         except Exception:
             logger.exception("Error in user create")
+            raise
+        
+        
+    def get_by_id(self, id:uuid.UUID) -> User | None:
+        
+        try:
+            
+            if id is None:
+                raise ValueError("User ID is missing")
+            
+            stmt = (
+                select(User).where(
+                    User.id == id
+                )
+            )
+            
+            exists_user = self.db.scalar(stmt)
+            return exists_user
+        
+        except ValueError:
+            logger.exception("Value error in user get by id")
+            raise
+            
+        except Exception:
+            logger.exception("Error in user get by id")
             raise
         
         
