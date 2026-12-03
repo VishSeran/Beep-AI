@@ -56,3 +56,31 @@ class UserRepository:
             raise
         
         
+    def get_by_email(self, email:str) -> User | None:
+            
+            try:
+                
+                if email is None:
+                    raise ValueError("User email is missing")
+                
+                stmt = (
+                    select(User).where(
+                        User.email == email
+                    )
+                )
+                
+                exists_user = self.db.scalar(stmt)
+                return exists_user
+            
+            except ValueError:
+                logger.exception("Value error in user get by id")
+                raise
+                
+            except Exception:
+                logger.exception("Error in user get by id")
+                raise
+        
+        
+    
+        
+        
