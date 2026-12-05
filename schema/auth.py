@@ -1,4 +1,6 @@
 
+import uuid
+
 from pydantic import BaseModel, EmailStr, Field
 
 
@@ -17,3 +19,9 @@ class SignUpRequest(BaseModel):
         max_length=128,
         
     )
+    
+    
+class SignUpResponse(BaseModel):
+    
+    user_id: uuid.UUID
+    message: str

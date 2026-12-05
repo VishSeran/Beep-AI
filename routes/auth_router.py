@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
 from database.session import get_db
-from schema.auth import SignUpRequest
+from schema.auth import SignUpRequest, SignUpResponse
 from services.auth_service import AuthService
 
 logger = get_logger("user-route")
@@ -14,7 +14,9 @@ auth_router = APIRouter(
 )
 
 
-@auth_router.post("/signup")
+@auth_router.post("/signup", 
+                  response_model=SignUpResponse, 
+                  status_code=status.HTTP_201_CREATED)
 def signup(
     data: SignUpRequest,
     db:Session = Depends(get_db)
