@@ -18,13 +18,6 @@ class UserService:
         
     def create_user(self, name: str, email: str, hashed_password: str):
     
-        new_user = User(
-            name=name,
-            email=email,
-            hashed_password=hashed_password
-        )
-        logger.info("New user object has created")
-
         existing_user = self.user_repository.get_by_email(email)
         
         if existing_user:
@@ -35,7 +28,14 @@ class UserService:
             raise EmailAlreadyExistsError(
                 "A user with this email already exists"
             )
-                    
+            
+        new_user = User(
+            name=name,
+            email=email,
+            hashed_password=hashed_password
+        )
+        logger.info("New user object has created")
+
         user = self.user_repository.create(new_user)
         logger.info("New user has created")
         

@@ -22,7 +22,8 @@ class UserRepository:
         try:
             
             self.db.add(user)
-            self.db.flush()
+            self.db.commit()
+            self.db.refresh(user)
             logger.info("New user has created successfully")
             
             return user
