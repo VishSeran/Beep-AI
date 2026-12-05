@@ -19,18 +19,6 @@ class UserService:
         
         try:
             
-            if not name or name.strip():
-                raise ValueError("User's name is missing")
-            
-            if not email or email.strip():
-                raise ValueError("User's email is missing")
-            
-            if not hashed_password or hashed_password.strip():
-                raise ValueError("User's hased password is missing")
-            
-            name = name.strip()
-            email = email.strip()
-            
             new_user = User(
                 name=name,
                 email=email,
