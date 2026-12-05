@@ -1,7 +1,5 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from 
-
 
 from configs.logger import get_logger
 from database.session import get_db
@@ -24,7 +22,17 @@ def signup(
     
     auth_service = AuthService(db)
     
-    try:
+    new_user = auth_service.signup(
+        name=data.name,
+        email=data.email,
+        password=data.password
+    )
+    
+    return {
+        
+        "user_id": new_user.id,
+        "message":"User has signed up successfully"
+    }
         
     
     
