@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
+from security.hashing import hash_password
 from services.user_service import UserService
 
 
@@ -30,6 +31,18 @@ class AuthService:
             
             name = name.strip()
             email = email.strip()
+            
+            hashed_password = hash_password(password)
+            
+            new_user = self.user_service.create_user(
+                name=name,
+                email=email,
+                hashed_password=hashed_password
+            )
+            logger.info("New user has signed up")
+            
+            return new_user
+        
             
         except ValueError:
             logger.exception("Value error in signup")
