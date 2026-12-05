@@ -18,36 +18,27 @@ class AuthService:
         
     def signup(self, name:str, email:str, password:str):
         
-        try:
-            
-            if not name or name.strip():
-                raise ValueError("User's name is missing")
-            
-            if not email or email.strip():
-                raise ValueError("User's email is missing")
-            
-            if not password or password.strip():
-                raise ValueError("User's password is missing")
-            
-            name = name.strip()
-            email = email.strip()
-            
-            hashed_password = hash_password(password)
-            
-            new_user = self.user_service.create_user(
-                name=name,
-                email=email,
-                hashed_password=hashed_password
-            )
-            logger.info("New user has signed up")
-            
-            return new_user
+        if not name or not name.strip():
+            raise ValueError("User's name is missing")
         
-            
-        except ValueError:
-            logger.exception("Value error in signup")
+        if not email or not email.strip():
+            raise ValueError("User's email is missing")
         
-        except Exception:
-            logger.exception("Error in signup")
-            raise
+        if not password or not password.strip():
+            raise ValueError("User's password is missing")
+        
+        name = name.strip()
+        email = email.strip()
+        
+        hashed_password = hash_password(password)
+        
+        new_user = self.user_service.create_user(
+            name=name,
+            email=email,
+            hashed_password=hashed_password
+        )
+        logger.info("New user has signed up")
+        
+        return new_user
+        
         

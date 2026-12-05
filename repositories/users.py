@@ -22,8 +22,7 @@ class UserRepository:
         try:
             
             self.db.add(user)
-            self.db.commit()
-            self.db.refresh(user)
+            self.db.flush()
             logger.info("New user has created successfully")
             
             return user
@@ -135,7 +134,7 @@ class UserRepository:
         try:
             
             self.db.delete(user)
-            self.db.commit()
+            self.db.flush()
             logger.info("User has deleted successfully")
             
         except ValueError:

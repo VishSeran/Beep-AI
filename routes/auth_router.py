@@ -6,6 +6,7 @@ from
 from configs.logger import get_logger
 from database.session import get_db
 from schema.auth import SignUpRequest
+from services.auth_service import AuthService
 
 logger = get_logger("user-route")
 
@@ -20,5 +21,11 @@ def signup(
     data: SignUpRequest,
     db:Session = Depends(get_db)
 ):
+    
+    auth_service = AuthService(db)
+    
+    try:
+        
+    
     
     

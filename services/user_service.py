@@ -2,6 +2,7 @@
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
+from exceptions.auth_exceptions import EmailAlreadyExistsError
 from models.users import User
 from repositories.users import UserRepository
 
@@ -16,36 +17,26 @@ class UserService:
         logger.info("User service has initiated")
         
     def create_user(self, name: str, email: str, hashed_password: str):
+    
+        new_user = User(
+            name=name,
+            email=email,
+            hashed_password=hashed_password
+        )
+        logger.info("New user object has created")
+
+        existing_user = self.user_repository.get_by_email(email)
         
-        try:
+        if existing_user:
             
-            new_user = User(
-                name=name,
-                email=email,
-                hashed_password=hashed_password
+            logger.warning(
+                "A user with this email already exists"
             )
-            logger.info("New user object has created")
-            
-            existing_user = self.user_repository.get_by_email(email)
-            
-            if existing_user:
-                
-                logger.warning(
-                    f"A user with this email already exists: {email}"
-                )
-                raise ValueError(
-                    f"A user with this email already exists: {email}"
-                )
-            
-            user = self.user_repository.create(new_user)
-            logger.info("New user has created")
-            
-            return user
+            raise EmailAlreadyExistsError(
+                "A user with this email already exists"
+            )
+                    
+        user = self.user_repository.create(new_user)
+        logger.info("New user has created")
         
-        except ValueError:
-            logger.exception("Value error in create user")
-            raise
-        
-        except Exception:
-            logger.exception("Error in create user")
-            raise
+        return user
