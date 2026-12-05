@@ -40,5 +40,10 @@ class AuthService:
         logger.info("New user has signed up")
         
         return new_user
+    
+    
+    def login(self, email:str, password:str):
+        
+        
         
         
