@@ -3,7 +3,6 @@ from sqlalchemy.orm import Session
 from configs.logger import get_logger
 from models.user_sessions import UserSessions
 
-
 logger = get_logger("User-session-repository")
 
 class UserSessionsRepository:

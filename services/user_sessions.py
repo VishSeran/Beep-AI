@@ -1,16 +1,15 @@
 
 import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
+
 from jwt import InvalidTokenError
-from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
 from configs.configs import REFRESH_TOKEN_EXPIRES_DAYS
 from configs.logger import get_logger
-from exceptions.sessions import SessionsError
 from models.user_sessions import UserSessions
 from repositories.user_sessions import UserSessionsRepository
-
-
 
 logger = get_logger("user-sessions-service")
 

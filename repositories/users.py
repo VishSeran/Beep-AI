@@ -2,6 +2,7 @@
 import uuid
 
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
@@ -18,27 +19,20 @@ class UserRepository:
         
         
     def create(self, user:User) -> User:
-        
-        try:
+ 
+        self.db.add(user)
+        self.db.flush()
+
+        return user
             
-            self.db.add(user)
-            self.db.commit()
-            self.db.refresh(user)
-            logger.info("New user has created successfully")
-            
-            return user
-            
-        except Exception:
-            logger.exception("Error in user create")
-            raise
-        
-        
+     
     def get_by_id(self, id:uuid.UUID) -> User | None:
         
+        
+        if id is None:
+            raise ValueError("User ID is missing")
+        
         try:
-            
-            if id is None:
-                raise ValueError("User ID is missing")
             
             stmt = (
                 select(User).where(
@@ -48,48 +42,41 @@ class UserRepository:
             
             exists_user = self.db.scalar(stmt)
             return exists_user
-        
-        except ValueError:
-            logger.exception("Value error in user get by id")
-            raise
             
-        except Exception:
-            logger.exception("Error in user get by id")
+        except SQLAlchemyError:
+            logger.exception("Database error in user get by id")
             raise
         
         
     def get_by_email(self, email:str) -> User | None:
             
-            try:
+        if email is None:
+            raise ValueError("User email is missing")
+        
+        try:
                 
-                if email is None:
-                    raise ValueError("User email is missing")
-                
-                stmt = (
-                    select(User).where(
-                        User.email == email
-                    )
+            stmt = (
+                select(User).where(
+                    User.email == email
                 )
-                
-                exists_user = self.db.scalar(stmt)
-                return exists_user
+            )
             
-            except ValueError:
-                logger.exception("Value error in user get by id")
-                raise
-                
-            except Exception:
-                logger.exception("Error in user get by id")
-                raise
+            exists_user = self.db.scalar(stmt)
+            return exists_user
+        
+            
+        except SQLAlchemyError:
+            logger.exception("Database error in user get by email")
+            raise
             
         
     def update_name(self, name:str, user:User) -> User:
         
+        if not name or not name.strip():
+            raise ValueError("Name cannot be empty")
+        
         try:
-            
-            if not name or not name.strip():
-                raise ValueError("Name cannot be empty")
-            
+                
             user.name = name.strip()
             self.db.commit()
             self.db.refresh(user)
@@ -97,23 +84,19 @@ class UserRepository:
             
             return user
             
-        except ValueError:
-            logger.exception("Value error in update name")
-            raise
-            
-        except Exception:
+        except SQLAlchemyError:
             self.db.rollback()
-            logger.exception("Error in update name")
+            logger.exception("Database error in user update name")
             raise
         
     
     def update_password(self, hashed_password:str, user:User) -> User:
         
+        if not hashed_password or not hashed_password.strip():
+            raise ValueError("Password cannot be empty")
+        
         try:
-            
-            if not hashed_password or not hashed_password.strip():
-                raise ValueError("Password cannot be empty")
-            
+        
             user.hashed_password = hashed_password
             self.db.commit()
             self.db.refresh(user)
@@ -121,14 +104,10 @@ class UserRepository:
             
             return user
             
-        except ValueError:
-            logger.exception("Value error in update password")
-            raise
-            
-        except Exception:
+        except SQLAlchemyError:
             self.db.rollback()
-            logger.exception("Error in update password")
-            raise   
+            logger.exception("Database error in user update password")
+            raise
         
     def delete(self, user:User):
         
@@ -142,10 +121,10 @@ class UserRepository:
             logger.exception("Value error in delete user")
             raise
             
-        except Exception:
+        except SQLAlchemyError:
             self.db.rollback()
-            logger.exception("Error in delete user")
-            raise 
+            logger.exception("Database error in delete user")
+            raise
         
     
         

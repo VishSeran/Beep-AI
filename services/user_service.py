@@ -1,4 +1,5 @@
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
@@ -37,10 +38,19 @@ class UserService:
         
         logger.info("New user object has created")
 
-        user = self.user_repository.create(new_user)
-        logger.info("New user has created")
+        try:
+            
+            user = self.user_repository.create(new_user)
+            self.db.commit()
+            self.db.refresh(user)
+            logger.info("User created: %s", user.id)
+            
+            return user
         
-        return user
+        except SQLAlchemyError:
+            self.db.rollback()
+            logger.exception("Database error while creating user")
+            raise
     
     
     
