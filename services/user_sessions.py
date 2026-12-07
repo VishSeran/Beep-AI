@@ -1,0 +1,62 @@
+
+import uuid
+from datetime import datetime, timezone, timedelta
+from jwt import InvalidTokenError
+from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
+from configs.configs import REFRESH_TOKEN_EXPIRES_DAYS
+from configs.logger import get_logger
+from exceptions.sessions import SessionsError
+from models.user_sessions import UserSessions
+from repositories.user_sessions import UserSessionsRepository
+
+
+
+logger = get_logger("user-sessions-service")
+
+class UserSessionsService:
+    
+    
+    def __init__(self, db:Session):
+        
+        self.db = db
+        self.session_repository = UserSessionsRepository(db)
+        logger.info("User sessions repository has initiated")
+        
+    def create_session(self, user_id:uuid.UUID, 
+                       hashed_refresh_token:str) -> UserSessions:
+        
+        
+        if not user_id:
+            raise ValueError("User ID is missing")
+        
+        if not hashed_refresh_token:
+            raise InvalidTokenError("Refresh token not found")
+        
+        
+        now_time = datetime.now(timezone.utc)
+        expires_at = now_time + timedelta(days=REFRESH_TOKEN_EXPIRES_DAYS)
+        
+        new_session = UserSessions(
+            
+            user_id=user_id,
+            hashed_refresh_token=hashed_refresh_token,
+            expires_at=expires_at
+            
+        )
+        logger.info("New session object has created")
+        
+        try:
+            session = self.session_repository.create(new_session)
+            self.db.commit()
+            self.db.refresh(session)
+            
+            logger.info("User session created: %s", session.id)
+            return session
+        
+        except SQLAlchemyError:
+            self.db.rollback()
+            logger.exception("Database error while creating user session")
+            raise
+        
+    

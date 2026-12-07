@@ -15,14 +15,11 @@ class UserSessionsRepository:
         
     def create(self, session:UserSessions) -> UserSessions:
         
-        try:
+        self.db.add(session)
+        self.db.flush()
+        
+        return session
+       
             
-            self.db.add(session)
-            self.db.commit()
-            self.db.refresh(session)
             
-            return session
-            
-        except Exception:
-            logger.exception("Error in create session")
-            raise
+        
