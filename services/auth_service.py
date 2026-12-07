@@ -1,8 +1,13 @@
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
-from security.hashing import hash_password
+from exceptions.auth_exceptions import EmailNotFoundError, InvalidCredentialsError, UserNotExistsError
+from exceptions.sessions import SessionsError
+from repositories.users import UserRepository
+from security.hashing import hash_password, verify_hash_password
+from security.jwt import create_access_token, generate_refresh_token, hash_refresh_token
 from services.user_service import UserService
+from services.user_sessions import UserSessionsService
 
 
 logger = get_logger("auth-service")
@@ -14,6 +19,7 @@ class AuthService:
         
         self.db= db
         self.user_service = UserService(db)
+        self.session_service = UserSessionsService(db)
         logger.info("Auth service has initiated")
         
     def signup(self, name:str, email:str, password:str):
@@ -28,7 +34,7 @@ class AuthService:
             raise ValueError("User's password is missing")
         
         name = name.strip()
-        email = email.strip()
+        email = email.strip().lower()
         
         hashed_password = hash_password(password)
         
@@ -43,7 +49,56 @@ class AuthService:
     
     
     def login(self, email:str, password:str):
-        
+            
+            
+            if not email or not email.strip():
+                raise EmailNotFoundError("Email not found")
+            
+            if not password:
+                raise InvalidCredentialsError("Password not found")
+            
+            email = email.strip().lower()
+            exisiting_user = self.user_service.get_user_by_email(email)
+            
+            if exisiting_user is None:
+                raise InvalidCredentialsError("Invalid email or password")
+            
+            is_verified = verify_hash_password(
+                password,
+                exisiting_user.hashed_password
+            )
+            
+            if not is_verified:
+                raise InvalidCredentialsError("Invalid email or password")
+
+            access_token = create_access_token(exisiting_user.id)
+            logger.info("Access token has created")
+            
+            refresh_token = generate_refresh_token()
+            logger.info("Refresh token has created")
+            
+            refresh_hashed_token = hash_refresh_token(refresh_token)
+            
+            try:
+
+                new_session =  self.session_service.create_session(
+                    user_id=exisiting_user.id,
+                    hashed_refresh_token=refresh_hashed_token
+                )
+                
+                logger.info(f"New session has created: {new_session.id}")
+                
+                return {
+                    
+                    "user": exisiting_user,
+                    "access_token": access_token,
+                    "refresh_token": refresh_token
+                }
+                
+            except SessionsError:
+                logger.exception("Session error while login")
+                raise
+            
         
         
         

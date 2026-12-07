@@ -1,11 +1,11 @@
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
-from exceptions.auth_exceptions import EmailAlreadyExistsError, EmailNotFoundError, InvalidCredentialsError, UserNotExistsError
+from exceptions.auth_exceptions import EmailAlreadyExistsError
 from models.users import User
 from repositories.users import UserRepository
-from security.hashing import verify_hash_password
 
 logger = get_logger("user-service")
 
@@ -38,30 +38,30 @@ class UserService:
         
         logger.info("New user object has created")
 
-        user = self.user_repository.create(new_user)
-        logger.info("New user has created")
+        try:
+            
+            user = self.user_repository.create(new_user)
+            self.db.commit()
+            self.db.refresh(user)
+            logger.info("User created: %s", user.id)
+            
+            return user
         
+        except SQLAlchemyError:
+            self.db.rollback()
+            logger.exception("Database error while creating user")
+            raise
+    
+    
+    def get_user_by_email(self, email:str) -> User | None:
+        
+        if not email:
+            raise ValueError("Email is missing")
+         
+        user = self.user_repository.get_by_email(email)
         return user
     
     
-    def verify_user(self, email:str, password:str):
-        
-        
-        if not email or not email.strip():
-            raise EmailNotFoundError("Email not found")
-        
-        if not password or not password.strip():
-            raise InvalidCredentialsError("Password not found")
-        
-        exisiting_user = self.user_repository.get_by_email(email)
-        
-        if exisiting_user is None:
-            raise UserNotExistsError("User not registered")
-        
-        is_verified = verify_hash_password(
-            password,
-            exisiting_user.hashed_password
-        )
         
         
         

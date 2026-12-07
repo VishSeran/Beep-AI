@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status, Response
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
 from database.session import get_db
-from schema.auth import SignUpRequest, SignUpResponse
+from schema.auth import LogInRequest, LogInResponse, SignUpRequest, SignUpResponse
 from services.auth_service import AuthService
 
 logger = get_logger("user-route")
@@ -35,7 +35,57 @@ def signup(
         "user_id": new_user.id,
         "message":"User has signed up successfully"
     }
+
+@auth_router.post("/login", response_model=LogInResponse)
+def login(
+    data:LogInRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+    
+):
+    
+    auth_service = AuthService(db)
+    
+    login_response = auth_service.login(
+        email=data.email,
+        password=data.password
+    )
+    
+    access_token = login_response.get("access_token")
+    refresh_token = login_response.get("refresh_token")
+    user = login_response.get("user")
+    
+    response.set_cookie(
+        key="access_token",
+        value=access_token,
+        max_age=30*60,
+        httponly=True,
+        secure=True,
+        samesite="lax",
         
+    )
+    
+    logger.info("Access token has set to cookies")
+        
+    response.set_cookie(
+        key="refresh_token",
+        value=refresh_token,
+        max_age= 30*24*60*60,
+        httponly=True,
+        secure=True,
+        samesite="lax"
+    ) 
+    
+    logger.info("Refresh token has set to cookies")
+    
+    return {
+        "message": "Logged in Successfully",
+        "user": {
+            "id": str(user.id),
+            "name": user.name,
+            "email": user.email
+        }
+    }
     
     
     
