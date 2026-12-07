@@ -1,5 +1,5 @@
 
-from jwt import JWT
+import jwt
 import uuid
 from datetime import datetime, timezone, timedelta
 from configs.configs import ACCESS_TOKEN_EXPIRES_MINUTES
@@ -10,6 +10,7 @@ from configs.settings import project_settings
 
 logger = get_logger("jwt")
 
+jwt_token = jwt.PyJWT()
 
 def create_access_token(user_id:uuid.UUID) -> str:
     
@@ -28,16 +29,18 @@ def create_access_token(user_id:uuid.UUID) -> str:
             "type": "access"
         }
         
-        token = JWT.encode(
+        token = jwt_token.encode(
             payload=payload,
             key= project_settings.JWT_SECRET_KEY,
-            alg= project_settings.JWT_ALGORITHM
+            algorithm=project_settings.JWT_ALGORITHM
         )
-        
         
         return token
         
     except Exception:
         logger.exception("Error in create access token")
         raise
+    
+    
+
         
