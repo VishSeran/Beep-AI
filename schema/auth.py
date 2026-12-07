@@ -19,9 +19,17 @@ class SignUpRequest(BaseModel):
         max_length=128,
         
     )
-    
-    
 class SignUpResponse(BaseModel):
+    
+    user_id: uuid.UUID
+    message: str
+    
+class LogInRequest(BaseModel):
+    
+    email: str
+    password: str
+    
+class LogInResponse(BaseModel):
     
     user_id: uuid.UUID
     message: str
