@@ -89,6 +89,7 @@ class AuthService:
                 logger.info(f"New session has created: {new_session.id}")
                 
                 return {
+                    
                     "user": exisiting_user,
                     "access_token": access_token,
                     "refresh_token": refresh_token

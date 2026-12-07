@@ -53,7 +53,7 @@ def login(
     
     access_token = login_response.get("access_token")
     refresh_token = login_response.get("refresh_token")
-    user_id = login_response.get("user_id")
+    user = login_response.get("user")
     
     response.set_cookie(
         key="access_token",
@@ -67,9 +67,25 @@ def login(
     
     logger.info("Access token has set to cookies")
         
-        
+    response.set_cookie(
+        key="refresh_token",
+        value=refresh_token,
+        max_age= 30*24*60*60,
+        httponly=True,
+        secure=True,
+        samesite="lax"
+    ) 
     
+    logger.info("Refresh token has set to cookies")
     
+    return {
+        "message": "Logged in Successfully",
+        "user": {
+            "id": str(user.id),
+            "name": user.name,
+            "email": user.email
+        }
+    }
     
     
     

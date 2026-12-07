@@ -31,5 +31,6 @@ class LogInRequest(BaseModel):
     
 class LogInResponse(BaseModel):
     
-    user_id: uuid.UUID
     message: str
+    user: dict
+    
