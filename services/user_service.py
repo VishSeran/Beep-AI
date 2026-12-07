@@ -2,10 +2,9 @@
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
-from exceptions.auth_exceptions import EmailAlreadyExistsError, EmailNotFoundError, InvalidCredentialsError, UserNotExistsError
+from exceptions.auth_exceptions import EmailAlreadyExistsError
 from models.users import User
 from repositories.users import UserRepository
-from security.hashing import verify_hash_password
 
 logger = get_logger("user-service")
 
