@@ -44,24 +44,7 @@ class UserService:
         return user
     
     
-    def verify_user(self, email:str, password:str):
-        
-        
-        if not email or not email.strip():
-            raise EmailNotFoundError("Email not found")
-        
-        if not password or not password.strip():
-            raise InvalidCredentialsError("Password not found")
-        
-        exisiting_user = self.user_repository.get_by_email(email)
-        
-        if exisiting_user is None:
-            raise UserNotExistsError("User not registered")
-        
-        is_verified = verify_hash_password(
-            password,
-            exisiting_user.hashed_password
-        )
+    
         
         
         

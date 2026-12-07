@@ -1,7 +1,10 @@
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
-from security.hashing import hash_password
+from exceptions.auth_exceptions import EmailNotFoundError, InvalidCredentialsError, UserNotExistsError
+from repositories.users import UserRepository
+from security.hashing import hash_password, verify_hash_password
+from security.jwt import create_access_token, generate_refresh_token, hash_refresh_token
 from services.user_service import UserService
 
 
@@ -14,6 +17,7 @@ class AuthService:
         
         self.db= db
         self.user_service = UserService(db)
+        self.user_repository = UserRepository(db)
         logger.info("Auth service has initiated")
         
     def signup(self, name:str, email:str, password:str):
@@ -43,7 +47,37 @@ class AuthService:
     
     
     def login(self, email:str, password:str):
-        
+            
+            
+            if not email or not email.strip():
+                raise EmailNotFoundError("Email not found")
+            
+            if not password or not password.strip():
+                raise InvalidCredentialsError("Password not found")
+            
+            exisiting_user = self.user_repository.get_by_email(email)
+            
+            if exisiting_user is None:
+                raise UserNotExistsError("User not registered")
+            
+            is_verified = verify_hash_password(
+                password,
+                exisiting_user.hashed_password
+            )
+            
+            if not is_verified:
+                raise InvalidCredentialsError("Invalid email or password")
+
+            access_token = create_access_token(exisiting_user.id)
+            logger.info("Access token has created")
+            
+            refresh_token = generate_refresh_token()
+            logger.info("Refresh token has created")
+            
+            refresh_hashed_token = hash_refresh_token(refresh_token)
+
+            new_session = 
+            
         
         
         
