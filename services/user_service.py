@@ -1,9 +1,12 @@
 
+import uuid
+
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
 from exceptions.auth_exceptions import EmailAlreadyExistsError
+from exceptions.users import UserNotFoundError
 from models.users import User
 from repositories.users import UserRepository
 
@@ -53,6 +56,14 @@ class UserService:
             raise
     
     
+    def get_user_by_id(self, user_id:uuid.UUID) -> User | None:
+            
+        if not user_id:
+            raise ValueError("User id is missing")
+            
+        user = self.user_repository.get_by_id(user_id)
+        return user
+    
     def get_user_by_email(self, email:str) -> User | None:
         
         if not email:
@@ -60,6 +71,39 @@ class UserService:
          
         user = self.user_repository.get_by_email(email)
         return user
+    
+    
+    def update_username(self, updatename: str, user_id:uuid.UUID) -> User:
+        
+        if not updatename or not updatename.strip():
+            raise ValueError("Name cannot be empty")
+        
+        if not user_id:
+            raise ValueError("User id is missing")
+        
+        user = self.user_repository.get_by_id(user_id)
+        
+        if not user:
+            raise UserNotFoundError("User not found")
+            
+        try:
+            
+            updated_user = self.user_repository.update_name(updatename, user)
+            self.db.commit()
+            self.db.refresh(updated_user)
+            
+            logger.info("User's name has updated successfully")
+            return updated_user
+            
+        except SQLAlchemyError:
+            self.db.rollback()
+            logger.exception("Database error while updating user")
+            raise
+            
+            
+        
+    
+    
     
     
         

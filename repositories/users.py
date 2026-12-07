@@ -75,19 +75,10 @@ class UserRepository:
         if not name or not name.strip():
             raise ValueError("Name cannot be empty")
         
-        try:
-                
-            user.name = name.strip()
-            self.db.commit()
-            self.db.refresh(user)
-            logger.info("User's name has updated successfully")
-            
-            return user
-            
-        except SQLAlchemyError:
-            self.db.rollback()
-            logger.exception("Database error in user update name")
-            raise
+        user.name = name.strip()
+        self.db.flush()
+        
+        return user
         
     
     def update_password(self, hashed_password:str, user:User) -> User:
