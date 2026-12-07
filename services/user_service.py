@@ -53,6 +53,14 @@ class UserService:
             raise
     
     
+    def get_user_by_email(self, email:str) -> User | None:
+        
+        if not email:
+            raise ValueError("Email is missing")
+         
+        user = self.user_repository.get_by_email(email)
+        return user
+    
     
         
         

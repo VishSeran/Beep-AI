@@ -2,10 +2,12 @@ from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
 from exceptions.auth_exceptions import EmailNotFoundError, InvalidCredentialsError, UserNotExistsError
+from exceptions.sessions import SessionsError
 from repositories.users import UserRepository
 from security.hashing import hash_password, verify_hash_password
 from security.jwt import create_access_token, generate_refresh_token, hash_refresh_token
 from services.user_service import UserService
+from services.user_sessions import UserSessionsService
 
 
 logger = get_logger("auth-service")
@@ -17,7 +19,7 @@ class AuthService:
         
         self.db= db
         self.user_service = UserService(db)
-        self.user_repository = UserRepository(db)
+        self.session_service = UserSessionsService(db)
         logger.info("Auth service has initiated")
         
     def signup(self, name:str, email:str, password:str):
@@ -32,7 +34,7 @@ class AuthService:
             raise ValueError("User's password is missing")
         
         name = name.strip()
-        email = email.strip()
+        email = email.strip().lower()
         
         hashed_password = hash_password(password)
         
@@ -52,13 +54,14 @@ class AuthService:
             if not email or not email.strip():
                 raise EmailNotFoundError("Email not found")
             
-            if not password or not password.strip():
+            if not password:
                 raise InvalidCredentialsError("Password not found")
             
-            exisiting_user = self.user_repository.get_by_email(email)
+            email = email.strip().lower()
+            exisiting_user = self.user_service.get_user_by_email(email)
             
             if exisiting_user is None:
-                raise UserNotExistsError("User not registered")
+                raise InvalidCredentialsError("Invalid email or password")
             
             is_verified = verify_hash_password(
                 password,
@@ -75,8 +78,25 @@ class AuthService:
             logger.info("Refresh token has created")
             
             refresh_hashed_token = hash_refresh_token(refresh_token)
+            
+            try:
 
-            new_session = 
+                new_session =  self.session_service.create_session(
+                    user_id=exisiting_user.id,
+                    hashed_refresh_token=refresh_hashed_token
+                )
+                
+                logger.info(f"New session has created: {new_session.id}")
+                
+                return {
+                    "user": exisiting_user,
+                    "access_token": access_token,
+                    "refresh_token": refresh_token
+                }
+                
+            except SessionsError:
+                logger.exception("Session error while login")
+                raise
             
         
         
