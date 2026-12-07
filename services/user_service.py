@@ -9,6 +9,7 @@ from exceptions.auth_exceptions import EmailAlreadyExistsError
 from exceptions.users import UserNotFoundError
 from models.users import User
 from repositories.users import UserRepository
+from security.hashing import hash_password
 
 logger = get_logger("user-service")
 
@@ -60,18 +61,27 @@ class UserService:
             
         if not user_id:
             raise ValueError("User id is missing")
-            
-        user = self.user_repository.get_by_id(user_id)
-        return user
+        
+        try:    
+            user = self.user_repository.get_by_id(user_id)
+            return user
+        
+        except SQLAlchemyError:
+            logger.exception("Database error in user get by id")
+            raise
     
     def get_user_by_email(self, email:str) -> User | None:
         
         if not email:
             raise ValueError("Email is missing")
          
-        user = self.user_repository.get_by_email(email)
-        return user
-    
+        try:
+            user = self.user_repository.get_by_email(email)
+            return user
+        
+        except SQLAlchemyError:
+            logger.exception("Database error in user get by email")
+            raise    
     
     def update_username(self, updatename: str, user_id:uuid.UUID) -> User:
         
@@ -99,6 +109,39 @@ class UserService:
             self.db.rollback()
             logger.exception("Database error while updating user")
             raise
+        
+        
+    def update_password(self, updated_password: str, user_id:uuid.UUID) -> User:
+            
+            if not updated_password or not updated_password.strip():
+                raise ValueError("Password cannot be empty")
+            
+            if not user_id:
+                raise ValueError("User id is missing")
+            
+            user = self.user_repository.get_by_id(user_id)
+            
+            if not user:
+                raise UserNotFoundError("User not found")
+            
+            updated_hash_pass = hash_password(updated_password)
+                
+            try:
+                
+                updated_user = self.user_repository.update_password(updated_hash_pass, user)
+                self.db.commit()
+                self.db.refresh(updated_user)
+                
+                logger.info("User's password has updated successfully")
+                return updated_user
+                
+            except SQLAlchemyError:
+                self.db.rollback()
+                logger.exception("Database error in user update password")
+                raise
+            
+            
+                
             
             
         
