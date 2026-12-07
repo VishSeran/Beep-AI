@@ -6,6 +6,8 @@ class Settings(BaseSettings):
     
     OPENAI_API:str
     DATABASE_URL: str = Field(validation_alias="DATABASE_URL")
+    JWT_SECRET_KEY: str
+    JWT_ALGORITHM: str
     
     
     model_config = SettingsConfigDict(
