@@ -61,6 +61,12 @@ class UserSessionsService:
         
     def revoke_session(self, user_id:uuid.UUID, refresh_token:str):
         
+        if not user_id:
+            raise ValueError("User ID is missing")
         
+        if not refresh_token:
+            raise ValueError("The token not found")
+        
+        session = 
         
     
