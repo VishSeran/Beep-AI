@@ -1,16 +1,17 @@
-import uuid
+
 
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
-from exceptions.auth_exceptions import EmailNotFoundError, InvalidCredentialsError, UserNotExistsError
+from exceptions.auth_exceptions import (
+    EmailNotFoundError,
+    InvalidCredentialsError,
+)
 from exceptions.sessions import SessionsError
-from repositories.users import UserRepository
 from security.hashing import hash_password, verify_hash_password
 from security.jwt import create_access_token, generate_refresh_token, hash_refresh_token
 from services.user_service import UserService
 from services.user_sessions import UserSessionsService
-
 
 logger = get_logger("auth-service")
 
@@ -113,6 +114,15 @@ class AuthService:
         )
         logger.info(f"User session has revoked: {revoked_session.id}")
         return revoked_session
+    
+    
+    def refresh_access_token(self, refresh_token:str):
+        
+        if not refresh_token:
+            raise ValueError("Refresh token is missing")
+        
+        hashed_refresh_token = hash_refresh_token(refresh_token)
+        session = self.session_service.
         
         
         

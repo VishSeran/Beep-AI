@@ -61,6 +61,11 @@ class UserSessionsService:
             raise
         
         
+    def get_session(self, hashed_refresh_token:str):
+        
+        
+        
+        
     def revoke_session(self, refresh_token:str):
         
         hashed_refresh_token = hash_refresh_token(refresh_token)
