@@ -34,3 +34,12 @@ class LogInResponse(BaseModel):
     message: str
     user: dict
     
+    
+class LogOutRequest(BaseModel):
+    
+    user_id: uuid.UUID
+
+class LogOutResponse(BaseModel):
+    
+    user_id: uuid.UUID
+    message: str

@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, status, Response
+from fastapi import APIRouter, Depends, status, Response, Request
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
 from database.session import get_db
-from schema.auth import LogInRequest, LogInResponse, SignUpRequest, SignUpResponse
+from schema.auth import LogInRequest, LogInResponse, LogOutRequest, LogOutResponse, SignUpRequest, SignUpResponse
 from services.auth_service import AuthService
 
 logger = get_logger("user-route")
@@ -87,5 +87,37 @@ def login(
         }
     }
     
+@auth_router.post("/logout", response_model=LogOutResponse)
+def logout(
+    request:Request,
+    data:LogOutRequest,
+    response:Response,
+    db:Session = Depends(get_db)
+    
+):
+    
+    refresh_token = request.cookies.get("refresh_token")
+    
+    if refresh_token:
+        auth_service = AuthService(db)
+        auth_service.logout(
+            data.user_id,
+            refresh_token
+        )
+    
+    response.delete_cookie(
+        "access_token",
+    )
+    logger.info("Access token has deleted from cookies")
+    
+    response.delete_cookie(
+        "refresh_token"
+    )
+    logger.info("Refresh token has deleted from cookies")
+    
+    return {
+        "user_id": data.user_id,
+        "message": "Logged out successfully"
+    }
     
     

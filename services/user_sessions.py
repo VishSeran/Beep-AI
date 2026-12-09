@@ -76,8 +76,6 @@ class UserSessionsService:
             self.db.refresh(revoked_session)
             logger.info(f"User session has revoked: {revoked_session.id}")
             
-            return revoked_session
-            
         except SQLAlchemyError:
             self.db.rollback()
             logger.exception("Database error while revoking the session")
