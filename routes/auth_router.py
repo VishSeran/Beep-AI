@@ -7,6 +7,7 @@ from schema.auth import (
     LogInRequest,
     LogInResponse,
     LogOutResponse,
+    RefreshAccessToken,
     SignUpRequest,
     SignUpResponse,
 )
@@ -124,7 +125,7 @@ def logout(
         "message": "Logged out successfully"
     }
     
-@auth_router.get("/refresh")    
+@auth_router.get("/refresh", response_model=RefreshAccessToken)    
 def refresh(
     request:Request,
     response:Response,

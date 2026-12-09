@@ -37,3 +37,8 @@ class LogInResponse(BaseModel):
 class LogOutResponse(BaseModel):
     
     message: str
+    
+class RefreshAccessToken(BaseModel):
+    
+    message: str
+    
