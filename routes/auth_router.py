@@ -1,9 +1,16 @@
-from fastapi import APIRouter, Depends, status, Response
+from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
 from database.session import get_db
-from schema.auth import LogInRequest, LogInResponse, SignUpRequest, SignUpResponse
+from schema.auth import (
+    LogInRequest,
+    LogInResponse,
+    LogOutResponse,
+    RefreshAccessToken,
+    SignUpRequest,
+    SignUpResponse,
+)
 from services.auth_service import AuthService
 
 logger = get_logger("user-route")
@@ -29,6 +36,7 @@ def signup(
         email=data.email,
         password=data.password
     )
+    logger.info("New use has created successfully")
     
     return {
         
@@ -87,5 +95,63 @@ def login(
         }
     }
     
+@auth_router.post("/logout", response_model=LogOutResponse)
+def logout(
+    request:Request,
+    response:Response,
+    db:Session = Depends(get_db)
+    
+):
+    
+    refresh_token = request.cookies.get("refresh_token")
+    
+    if refresh_token:
+        auth_service = AuthService(db)
+        auth_service.logout(
+            refresh_token
+        )
+    
+    response.delete_cookie(
+        "access_token",
+    )
+    logger.info("Access token has deleted from cookies")
+    
+    response.delete_cookie(
+        "refresh_token"
+    )
+    logger.info("Refresh token has deleted from cookies")
+    
+    return {
+        "message": "Logged out successfully"
+    }
+    
+@auth_router.get("/refresh", response_model=RefreshAccessToken)    
+def refresh(
+    request:Request,
+    response:Response,
+    db:Session = Depends(get_db)
+):
+    
+    refresh_token = request.cookies.get("refresh_token")
+    
+    auth_service = AuthService(db)
+    new_access_token = auth_service.refresh_access_token(
+        refresh_token
+    )
+    logger.info("New access token has created")
+    
+    response.set_cookie(
+        key="access_token",
+        value=new_access_token,
+        samesite="lax",
+        max_age=30*60,
+        secure=True,
+        httponly=True
+    )
+    logger.info('Cookies has updated')
+    
+    return {
+        "meesage": "Access token has refreshed"
+    }
     
     

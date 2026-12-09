@@ -61,10 +61,16 @@ class UserSessionsService:
             raise
         
         
-    def revoke_session(self, user_id:uuid.UUID, refresh_token:str):
+    def get_session(self, hashed_refresh_token:str) -> UserSessions | None:
+        
+        session = self.session_repository.get_session(hashed_refresh_token)
+        return session
+        
+        
+    def revoke_session(self, refresh_token:str):
         
         hashed_refresh_token = hash_refresh_token(refresh_token)
-        session = self.session_repository.get_session(user_id, hashed_refresh_token)
+        session = self.session_repository.get_session(hashed_refresh_token)
         
         if session is None:
             raise SessionNotFoundError("User session not found")

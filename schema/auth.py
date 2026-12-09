@@ -33,4 +33,12 @@ class LogInResponse(BaseModel):
     
     message: str
     user: dict
+
+class LogOutResponse(BaseModel):
+    
+    message: str
+    
+class RefreshAccessToken(BaseModel):
+    
+    message: str
     

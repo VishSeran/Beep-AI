@@ -1,16 +1,19 @@
-import uuid
+
 
 from sqlalchemy.orm import Session
+from datetime import datetime, timezone, timedelta
 
 from configs.logger import get_logger
-from exceptions.auth_exceptions import EmailNotFoundError, InvalidCredentialsError, UserNotExistsError
-from exceptions.sessions import SessionsError
-from repositories.users import UserRepository
+from exceptions.auth_exceptions import (
+    EmailNotFoundError,
+    InvalidCredentialsError,
+)
+from exceptions.sessions import RefreshTokenExpiredError, SessionNotFoundError, SessionRevokedError, SessionsError
+from exceptions.users import UserNotFoundError
 from security.hashing import hash_password, verify_hash_password
 from security.jwt import create_access_token, generate_refresh_token, hash_refresh_token
 from services.user_service import UserService
 from services.user_sessions import UserSessionsService
-
 
 logger = get_logger("auth-service")
 
@@ -102,21 +105,46 @@ class AuthService:
                 raise
             
             
-    def logout(self, user_id:uuid.UUID, refresh_token:str):
+    def logout(self, refresh_token:str):
         
-        if not user_id:
-                    raise ValueError("User ID is missing")
-                
+      
         if not refresh_token:
             raise ValueError("The token not found")
-        
-        
+
         revoked_session = self.session_service.revoke_session(
-            user_id,
             refresh_token
         )
         logger.info(f"User session has revoked: {revoked_session.id}")
         return revoked_session
+    
+    
+    def refresh_access_token(self, refresh_token:str | None):
+        
+        if not refresh_token:
+            raise ValueError("Refresh token is missing")
+        
+        hashed_refresh_token = hash_refresh_token(refresh_token)
+        session = self.session_service.get_session(hashed_refresh_token)
+        
+        if not session:
+            raise SessionNotFoundError("Session not found")
+        
+        if session.revoke:
+            raise SessionRevokedError("Session has revoked")
+        
+        now_time = datetime.now(timezone.utc)
+        
+        if session.expires_at < now_time:
+            raise RefreshTokenExpiredError("Refresh token has expired")
+        
+        user = self.user_service.get_user_by_id(session.user_id)
+        
+        if not user:
+            raise UserNotFoundError("User not found")
+        
+        new_access_token = create_access_token(session.user_id)
+        logger.info("New access token has created")
+        return new_access_token
         
         
         
