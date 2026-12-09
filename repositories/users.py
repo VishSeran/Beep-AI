@@ -70,7 +70,6 @@ class UserRepository:
         
         self.db.delete(user)
         self.db.flush()
-        logger.info("User has deleted successfully")
         
             
             

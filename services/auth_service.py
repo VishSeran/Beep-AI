@@ -1,3 +1,5 @@
+import uuid
+
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
@@ -99,6 +101,22 @@ class AuthService:
                 logger.exception("Session error while login")
                 raise
             
+            
+    def logout(self, user_id:uuid.UUID, refresh_token:str):
+        
+        if not user_id:
+                    raise ValueError("User ID is missing")
+                
+        if not refresh_token:
+            raise ValueError("The token not found")
+        
+        
+        revoked_session = self.session_service.revoke_session(
+            user_id,
+            refresh_token
+        )
+        logger.info(f"User session has revoked: {revoked_session.id}")
+        return revoked_session
         
         
         
