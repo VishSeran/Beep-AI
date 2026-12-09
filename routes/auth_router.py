@@ -35,6 +35,7 @@ def signup(
         email=data.email,
         password=data.password
     )
+    logger.info("New use has created successfully")
     
     return {
         
@@ -121,6 +122,35 @@ def logout(
     
     return {
         "message": "Logged out successfully"
+    }
+    
+@auth_router.get("/refresh")    
+def refresh(
+    request:Request,
+    response:Response,
+    db:Session = Depends(get_db)
+):
+    
+    refresh_token = request.cookies.get("refresh_token")
+    
+    auth_service = AuthService(db)
+    new_access_token = auth_service.refresh_access_token(
+        refresh_token
+    )
+    logger.info("New access token has created")
+    
+    response.set_cookie(
+        key="access_token",
+        value=new_access_token,
+        samesite="lax",
+        max_age=30*60,
+        secure=True,
+        httponly=True
+    )
+    logger.info('Cookies has updated')
+    
+    return {
+        "meesage": "Access token has refreshed"
     }
     
     

@@ -1,13 +1,15 @@
 
 
 from sqlalchemy.orm import Session
+from datetime import datetime, timezone, timedelta
 
 from configs.logger import get_logger
 from exceptions.auth_exceptions import (
     EmailNotFoundError,
     InvalidCredentialsError,
 )
-from exceptions.sessions import SessionsError
+from exceptions.sessions import RefreshTokenExpiredError, SessionNotFoundError, SessionRevokedError, SessionsError
+from exceptions.users import UserNotFoundError
 from security.hashing import hash_password, verify_hash_password
 from security.jwt import create_access_token, generate_refresh_token, hash_refresh_token
 from services.user_service import UserService
@@ -116,13 +118,33 @@ class AuthService:
         return revoked_session
     
     
-    def refresh_access_token(self, refresh_token:str):
+    def refresh_access_token(self, refresh_token:str | None):
         
         if not refresh_token:
             raise ValueError("Refresh token is missing")
         
         hashed_refresh_token = hash_refresh_token(refresh_token)
-        session = self.session_service.
+        session = self.session_service.get_session(hashed_refresh_token)
+        
+        if not session:
+            raise SessionNotFoundError("Session not found")
+        
+        if session.revoke:
+            raise SessionRevokedError("Session has revoked")
+        
+        now_time = datetime.now(timezone.utc)
+        
+        if session.expires_at < now_time:
+            raise RefreshTokenExpiredError("Refresh token has expired")
+        
+        user = self.user_service.get_user_by_id(session.user_id)
+        
+        if not user:
+            raise UserNotFoundError("User not found")
+        
+        new_access_token = create_access_token(session.user_id)
+        logger.info("New access token has created")
+        return new_access_token
         
         
         

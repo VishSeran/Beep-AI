@@ -5,3 +5,9 @@ class SessionsError(Exception):
 
 class SessionNotFoundError(SessionsError):
     pass
+
+class RefreshTokenExpiredError(SessionsError):
+    pass
+
+class SessionRevokedError(SessionsError):
+    pass
