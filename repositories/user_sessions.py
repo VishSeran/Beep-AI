@@ -18,6 +18,13 @@ class UserSessionsRepository:
         self.db.flush()
         
         return session
+    
+    def revoke(self, session:UserSessions) -> UserSessions:
+        
+        session.revoke = True
+        self.db.flush()
+        
+        return session
        
             
             

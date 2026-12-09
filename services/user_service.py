@@ -61,28 +61,19 @@ class UserService:
             
         if not user_id:
             raise ValueError("User id is missing")
-        
-        try:    
-            user = self.user_repository.get_by_id(user_id)
-            return user
-        
-        except SQLAlchemyError:
-            logger.exception("Database error in user get by id")
-            raise
+
+        user = self.user_repository.get_by_id(user_id)
+        return user
+                
     
     def get_user_by_email(self, email:str) -> User | None:
         
         if not email:
             raise ValueError("Email is missing")
          
-        try:
-            user = self.user_repository.get_by_email(email)
-            return user
-        
-        except SQLAlchemyError:
-            logger.exception("Database error in user get by email")
-            raise    
-    
+        user = self.user_repository.get_by_email(email)
+        return user
+
     def update_username(self, updatename: str, user_id:uuid.UUID) -> User:
         
         if not updatename or not updatename.strip():
@@ -113,7 +104,7 @@ class UserService:
         
     def update_password(self, updated_password: str, user_id:uuid.UUID) -> User:
             
-            if not updated_password or not updated_password.strip():
+            if not updated_password:
                 raise ValueError("Password cannot be empty")
             
             if not user_id:
@@ -142,7 +133,25 @@ class UserService:
             
             
                 
+    def delete_user(self, user_id: uuid.UUID):
+        
+        if not user_id:
+            raise ValueError("User id is missing")
+        
+        user = self.user_repository.get_by_id(user_id)
+        
+        if not user:
+            raise UserNotFoundError("User not found")
+        
+        try:
+            self.user_repository.delete(user)
+            self.db.commit()
+            logger.info("User has deleted successfully")
             
+        except SQLAlchemyError:
+            self.db.rollback()
+            logger.exception("Database error in user get by id")
+            raise
             
         
     

@@ -58,4 +58,9 @@ class UserSessionsService:
             logger.exception("Database error while creating user session")
             raise
         
+        
+    def revoke_session(self, user_id:uuid.UUID, refresh_token:str):
+        
+        
+        
     
