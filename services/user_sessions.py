@@ -61,10 +61,10 @@ class UserSessionsService:
             raise
         
         
-    def revoke_session(self, user_id:uuid.UUID, refresh_token:str):
+    def revoke_session(self, refresh_token:str):
         
         hashed_refresh_token = hash_refresh_token(refresh_token)
-        session = self.session_repository.get_session(user_id, hashed_refresh_token)
+        session = self.session_repository.get_session(hashed_refresh_token)
         
         if session is None:
             raise SessionNotFoundError("User session not found")
@@ -75,6 +75,8 @@ class UserSessionsService:
             self.db.commit()
             self.db.refresh(revoked_session)
             logger.info(f"User session has revoked: {revoked_session.id}")
+            
+            return revoked_session
             
         except SQLAlchemyError:
             self.db.rollback()

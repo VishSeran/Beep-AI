@@ -22,11 +22,10 @@ class UserSessionsRepository:
         
         return session
     
-    def get_session(self, user_id:uuid.UUID, hash_token:str) -> UserSessions | None:
+    def get_session(self, hash_token:str) -> UserSessions | None:
         
         stmt = (
             select(UserSessions).where(
-                UserSessions.user_id == user_id,
                 UserSessions.hashed_refresh_token == hash_token
             )
         )

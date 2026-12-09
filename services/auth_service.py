@@ -102,17 +102,13 @@ class AuthService:
                 raise
             
             
-    def logout(self, user_id:uuid.UUID, refresh_token:str):
+    def logout(self, refresh_token:str):
         
-        if not user_id:
-                    raise ValueError("User ID is missing")
-                
+      
         if not refresh_token:
             raise ValueError("The token not found")
-        
-        
+
         revoked_session = self.session_service.revoke_session(
-            user_id,
             refresh_token
         )
         logger.info(f"User session has revoked: {revoked_session.id}")
