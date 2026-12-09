@@ -22,13 +22,6 @@ class UserSessionsRepository:
         
         return session
     
-    def revoke(self, session:UserSessions) -> UserSessions:
-        
-        session.revoke = True
-        self.db.flush()
-        
-        return session
-    
     def get_session(self, user_id:uuid.UUID, hash_token:str) -> UserSessions | None:
         
         stmt = (
@@ -39,6 +32,14 @@ class UserSessionsRepository:
         )
         
         return self.db.scalar(stmt)
+    
+    def revoke(self, session:UserSessions) -> UserSessions:
+        
+        session.revoke = True
+        self.db.flush()
+        
+        return session
+    
        
             
             

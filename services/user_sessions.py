@@ -8,8 +8,10 @@ from sqlalchemy.orm import Session
 
 from configs.configs import REFRESH_TOKEN_EXPIRES_DAYS
 from configs.logger import get_logger
+from exceptions.sessions import SessionNotFoundError
 from models.user_sessions import UserSessions
 from repositories.user_sessions import UserSessionsRepository
+from security.jwt import hash_refresh_token
 
 logger = get_logger("user-sessions-service")
 
@@ -67,6 +69,24 @@ class UserSessionsService:
         if not refresh_token:
             raise ValueError("The token not found")
         
-        session = 
+        hashed_refresh_token = hash_refresh_token(refresh_token)
+        session = self.session_repository.get_session(user_id, hashed_refresh_token)
+        
+        if session is None:
+            raise SessionNotFoundError("User session not found")
+        
+        try:
+            
+            revoked_session = self.session_repository.revoke(session)
+            self.db.commit()
+            self.db.refresh(revoked_session)
+            logger.info(f"User session has revoked: {revoked_session.id}")
+            
+            return revoked_session
+            
+        except SQLAlchemyError:
+            self.db.rollback()
+            logger.exception("Database error while revoking the session")
+            raise
         
     
