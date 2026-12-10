@@ -31,5 +31,5 @@ class UserPasswordUpdateRequest(BaseModel):
     
 class UserPasswordUpdateResponse(BaseModel):
     
-    messsage:str
+    message:str
     
