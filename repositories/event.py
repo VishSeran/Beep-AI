@@ -43,6 +43,18 @@ class EventRespository:
             )
         )
         
-        return (await self.db.scalars(stmt)).all()
+        return list((await self.db.scalars(stmt)).all())
+    
+    
+    async def update_event(self, event:Events, update_data:dict) -> Events:
+        
+        for key, value in update_data.items():
+            setattr(event, key, value)
+            
+        await self.db.flush()
+        
+        return event
+        
+        
     
     
