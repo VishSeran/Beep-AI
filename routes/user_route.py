@@ -2,9 +2,10 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
+from database.session import get_db
 from dependencies.auth import get_current_user
 from models.users import User
-from schema.user import GetUserResponse
+from schema.user import GetUserResponse, UserNameUpdateRequest
 from services.user_service import UserService
 
 logger = get_logger("user-route")
@@ -26,5 +27,30 @@ def get_profile(
         "name": current_user.name,
         "email": current_user.email
     }
+    
+@user_router.post("/updatename")
+def update_user_name(
+    
+    data:UserNameUpdateRequest,
+    current_user:User = Depends(get_current_user),
+    db:Session = Depends(get_db)
+):
+    user_service = UserService(db)
+    logger.info("user service has initiated")
+    
+    user_id = current_user.id
+    updated_user = user_service.update_username(
+        data.name,
+        user_id
+    )
+    
+    return {
+        
+        "name": updated_user.name,
+        "message": "User name has updated successfully"
+    }
+    
+    
+    
         
         
