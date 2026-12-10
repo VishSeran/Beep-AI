@@ -1,37 +1,41 @@
-from collections.abc import Generator
 
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session, sessionmaker
+from collections.abc import AsyncGenerator
+
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
 from configs.logger import get_logger
 from configs.settings import project_settings
 
-logger = get_logger("DB_session")
+logger = get_logger("db-session")
 
-engine = create_engine(
-    url= project_settings.DATABASE_URL,
+
+engine = create_async_engine(
+    url=project_settings.DATABASE_URL,
     pool_pre_ping=True,
-    echo=False
+    echo=False,
 )
 
-DB_Session = sessionmaker(
+
+AsyncSessionLocal = async_sessionmaker(
     bind=engine,
+    class_=AsyncSession,
     autoflush=False,
-    expire_on_commit=False
+    expire_on_commit=False,
 )
 
-def get_db() -> Generator[Session, None, None]:
-    
-    db = DB_Session()
-    logger.info("DB session is created")
-    
-    try:
-        logger.info("Database session yield to request")
-        yield db
-        
-    finally:
-        logger.info("Closing database session")
-        db.close()
-        logger.info("Database session closed")
-    
-    
+
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
+
+    async with AsyncSessionLocal() as db:
+
+        logger.debug("Database session created")
+
+        try:
+            yield db
+
+        finally:
+            logger.debug("Database session lifecycle completed")

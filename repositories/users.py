@@ -2,8 +2,7 @@
 import uuid
 
 from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from configs.logger import get_logger
 from models.users import User
@@ -12,21 +11,21 @@ logger = get_logger("user-repository")
 
 class UserRepository:
     
-    def __init__(self, db:Session):
+    def __init__(self, db:AsyncSession):
         
         self.db = db
         logger.info("User repository has initiated")
         
         
-    def create(self, user:User) -> User:
+    async def create(self, user:User) -> User:
  
         self.db.add(user)
-        self.db.flush()
+        await self.db.flush()
 
         return user
             
      
-    def get_by_id(self, id:uuid.UUID) -> User | None:
+    async def get_by_id(self, id:uuid.UUID) -> User | None:
 
         stmt = (
             select(User).where(
@@ -34,11 +33,11 @@ class UserRepository:
             )
         )
         
-        exists_user = self.db.scalar(stmt)
+        exists_user = await self.db.scalar(stmt)
         return exists_user
     
         
-    def get_by_email(self, email:str) -> User | None:
+    async def get_by_email(self, email:str) -> User | None:
 
         stmt = (
             select(User).where(
@@ -46,30 +45,30 @@ class UserRepository:
             )
         )
         
-        exists_user = self.db.scalar(stmt)
+        exists_user = await self.db.scalar(stmt)
         return exists_user
         
 
-    def update_name(self, name:str, user:User) -> User:
+    async def update_name(self, name:str, user:User) -> User:
  
         user.name = name.strip()
-        self.db.flush()
+        await self.db.flush()
         
         return user
         
     
-    def update_password(self, hashed_password:str, user:User) -> User:
+    async def update_password(self, hashed_password:str, user:User) -> User:
 
         user.hashed_password = hashed_password
-        self.db.flush()
+        await self.db.flush()
         
         return user
             
         
-    def delete(self, user:User):
+    async def delete(self, user:User):
         
-        self.db.delete(user)
-        self.db.flush()
+        await self.db.delete(user)
+        await self.db.flush()
         
             
             

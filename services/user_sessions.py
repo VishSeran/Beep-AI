@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from jwt import InvalidTokenError
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from configs.configs import REFRESH_TOKEN_EXPIRES_DAYS
 from configs.logger import get_logger
@@ -18,13 +18,13 @@ logger = get_logger("user-sessions-service")
 class UserSessionsService:
     
     
-    def __init__(self, db:Session):
+    def __init__(self, db:AsyncSession):
         
         self.db = db
         self.session_repository = UserSessionsRepository(db)
         logger.info("User sessions repository has initiated")
         
-    def create_session(self, user_id:uuid.UUID, 
+    async def create_session(self, user_id:uuid.UUID, 
                        hashed_refresh_token:str) -> UserSessions:
         
         
@@ -48,44 +48,44 @@ class UserSessionsService:
         logger.info("New session object has created")
         
         try:
-            session = self.session_repository.create(new_session)
-            self.db.commit()
-            self.db.refresh(session)
+            session = await  self.session_repository.create(new_session)
+            await self.db.commit()
+            await self.db.refresh(session)
             
             logger.info("User session created: %s", session.id)
             return session
         
         except SQLAlchemyError:
-            self.db.rollback()
+            await self.db.rollback()
             logger.exception("Database error while creating user session")
             raise
         
         
-    def get_session(self, hashed_refresh_token:str) -> UserSessions | None:
+    async def get_session(self, hashed_refresh_token:str) -> UserSessions | None:
         
-        session = self.session_repository.get_session(hashed_refresh_token)
+        session = await self.session_repository.get_session(hashed_refresh_token)
         return session
         
         
-    def revoke_session(self, refresh_token:str):
+    async def revoke_session(self, refresh_token:str):
         
         hashed_refresh_token = hash_refresh_token(refresh_token)
-        session = self.session_repository.get_session(hashed_refresh_token)
+        session = await self.session_repository.get_session(hashed_refresh_token)
         
         if session is None:
             raise SessionNotFoundError("User session not found")
         
         try:
             
-            revoked_session = self.session_repository.revoke(session)
-            self.db.commit()
-            self.db.refresh(revoked_session)
+            revoked_session = await self.session_repository.revoke(session)
+            await self.db.commit()
+            await self.db.refresh(revoked_session)
             logger.info(f"User session has revoked: {revoked_session.id}")
             
             return revoked_session
             
         except SQLAlchemyError:
-            self.db.rollback()
+            await self.db.rollback()
             logger.exception("Database error while revoking the session")
             raise
         

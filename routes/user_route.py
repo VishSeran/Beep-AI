@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from configs.logger import get_logger
 from database.session import get_db
@@ -24,7 +24,7 @@ user_router = APIRouter(
 )
 
 @user_router.get("/profile", response_model=GetUserResponse)
-def get_profile(
+async def get_profile(
     current_user:User = Depends(get_current_user)
 ):
     
@@ -35,18 +35,18 @@ def get_profile(
         "email": current_user.email
     }
     
-@user_router.post("/updatename", response_model=UserNameUpdateResponse)
-def update_user_name(
+@user_router.patch("/updatename", response_model=UserNameUpdateResponse)
+async def update_user_name(
     
     data:UserNameUpdateRequest,
     current_user:User = Depends(get_current_user),
-    db:Session = Depends(get_db)
+    db:AsyncSession = Depends(get_db)
 ):
     user_service = UserService(db)
     logger.info("user service has initiated")
     
     user_id = current_user.id
-    updated_user = user_service.update_username(
+    updated_user = await user_service.update_username(
         data.name,
         user_id
     )
@@ -59,18 +59,18 @@ def update_user_name(
     }
     
     
-@user_router.post("/updatepassword", response_model=UserPasswordUpdateResponse)
-def update_password(
+@user_router.patch("/updatepassword", response_model=UserPasswordUpdateResponse)
+async def update_password(
     
     data:UserPasswordUpdateRequest,
     current_user:User = Depends(get_current_user),
-    db:Session = Depends(get_db)
+    db:AsyncSession = Depends(get_db)
 ):
     user_service = UserService(db)
     logger.info("user service has initiated")
     
     user_id = current_user.id
-    user_service.update_password(
+    await user_service.update_password(
         data.password,
         user_id
     )
@@ -81,16 +81,16 @@ def update_password(
     }
     
 @user_router.delete("/delete", response_model=UserDeleteResponse)
-def delete_account(
+async def delete_account(
     current_user:User = Depends(get_current_user),
-    db:Session = Depends(get_db)
+    db:AsyncSession = Depends(get_db)
 ):
     
     user_id = current_user.id
     
     user_service = UserService(db)
     logger.info("user service has initiated")
-    user_service.delete_user(user_id)
+    await user_service.delete_user(user_id)
     
     return {
         
