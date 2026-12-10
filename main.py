@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from routes.auth_router import auth_router
+from routes.auth_route import auth_router
 
 app = FastAPI(
     title="Beep-AI Server",
