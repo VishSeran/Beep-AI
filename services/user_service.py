@@ -124,7 +124,6 @@ class UserService:
                 self.db.refresh(updated_user)
                 
                 logger.info("User's password has updated successfully")
-                return updated_user
                 
             except SQLAlchemyError:
                 self.db.rollback()

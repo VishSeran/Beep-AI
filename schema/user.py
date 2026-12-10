@@ -16,3 +16,20 @@ class GetUserResponse(BaseModel):
     name:str
     email:str
     
+class UserNameUpdateRequest(BaseModel):
+    
+    name:str
+    
+class UserNameUpdateResponse(BaseModel):
+   
+    name:str 
+    message:str
+    
+class UserPasswordUpdateRequest(BaseModel):
+    
+    password:str
+    
+class UserPasswordUpdateResponse(BaseModel):
+    
+    message:str
+    
