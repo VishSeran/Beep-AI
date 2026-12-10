@@ -129,6 +129,16 @@ class EventsService:
             if not event:
                 raise EventNotFoundError("Event not found")
             
-            logger.info("")
+            logger.info("Existing event fetched successfully")
+            
+            await self.events_repository.delete(event)
+            await self.db.commit()
+            logger.info("Event deleted successfully")
+            
+            
+        except SQLAlchemyError:
+            await self.db.rollback()
+            logger.exception("Database error while event deleting")
+            raise
         
         
