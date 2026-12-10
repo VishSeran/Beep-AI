@@ -22,7 +22,7 @@ class EventsService:
         logger.info("Event repository has initiated")
         
     
-    async def create_event(self, user_id:uuid.UUID , event:CreateEventSchema):
+    async def create_event(self, user_id:uuid.UUID , event:CreateEventSchema) -> Events:
         
         if not event:
             raise InvalidEventError("Invalid event")
@@ -59,7 +59,9 @@ class EventsService:
             raise
         
         
-    async def update_event(self, user_id:uuid.UUID , event_id:uuid.UUID, update_event_data:UpdateEventSchema):
+    async def update_event(self, 
+                           user_id:uuid.UUID , 
+                           event_id:uuid.UUID, update_event_data:UpdateEventSchema) -> Events:
             
             if not event_id:
                 raise InvalidEventError("Invalid event")
@@ -98,6 +100,8 @@ class EventsService:
                     existing_event,
                     event_data
                 )
+                await self.db.commit()
+                await self.db.refresh(updated_event)
                 
                 logger.info("Event has updated successfully")
                 return updated_event
@@ -107,5 +111,34 @@ class EventsService:
                 await self.db.rollback()
                 logger.info("Database error while creating new event")
                 raise
+            
+            
+            
+    async def delete_event(self, user_id: uuid.UUID, event_id:uuid.UUID):
+        
+        if not user_id:
+            raise ValueError("User ID not found")
+        
+        if not event_id:
+            raise ValueError("Event ID not found")
+        
+        try:
+            
+            event = await self.events_repository.get_event_by_id(user_id, event_id)
+            
+            if not event:
+                raise EventNotFoundError("Event not found")
+            
+            logger.info("Existing event fetched successfully")
+            
+            await self.events_repository.delete(event)
+            await self.db.commit()
+            logger.info("Event deleted successfully")
+            
+            
+        except SQLAlchemyError:
+            await self.db.rollback()
+            logger.exception("Database error while event deleting")
+            raise
         
         
