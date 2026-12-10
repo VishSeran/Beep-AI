@@ -51,6 +51,29 @@ def update_user_name(
     }
     
     
+@user_router.post("/updatepassword")
+def update_password(
+    
+    data:UserPasswordUpdateRequest,
+    current_user:User = Depends(get_current_user),
+    db:Session = Depends(get_db)
+):
+    user_service = UserService(db)
+    logger.info("user service has initiated")
+    
+    user_id = current_user.id
+    updated_user = user_service.update_username(
+        data.name,
+        user_id
+    )
+    
+    return {
+        
+        "name": updated_user.name,
+        "message": "User name has updated successfully"
+    }
+    
+    
     
         
         

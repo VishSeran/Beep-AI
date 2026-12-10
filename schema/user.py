@@ -25,3 +25,11 @@ class UserNameUpdateResponse(BaseModel):
     name:str 
     message:str
     
+class UserPasswordUpdateRequest(BaseModel):
+    
+    password:str
+    
+class UserPasswordUpdateResponse(BaseModel):
+    
+    messsage:str
+    
