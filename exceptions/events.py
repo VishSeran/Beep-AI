@@ -6,3 +6,6 @@ class EventsError(Exception):
     
 class InvalidEventError(EventsError):
     pass
+
+class EventNotFoundError(EventsError):
+    pass

@@ -1,13 +1,14 @@
 import uuid
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from configs.logger import get_logger
-from exceptions.events import InvalidEventError
-from models.events import Events
 from enums.enums import EventStatus
+from exceptions.events import EventNotFoundError, InvalidEventError
+from models.events import Events
 from repositories.event import EventsRespository
-from schema.event import CreateEventSchema
+from schema.event import CreateEventSchema, UpdateEventSchema
 
 logger = get_logger("events-service")
 
@@ -29,8 +30,10 @@ class EventsService:
         if not user_id:
             raise ValueError("User ID not found")
         
-        event_data = event.model_dump()
+        if event.ends_at and event.ends_at <= event.starts_at:
+            raise InvalidEventError("Event end time must be after start time")
         
+        event_data = event.model_dump()
         new_event = Events(
             
             **event_data,
@@ -39,6 +42,7 @@ class EventsService:
             
         )
         logger.info("New event object has created")
+        
         
         try:
             
@@ -53,5 +57,55 @@ class EventsService:
             await self.db.rollback()
             logger.info("Database error while creating new event")
             raise
+        
+        
+    async def update_event(self, user_id:uuid.UUID , event_id:uuid.UUID, update_event_data:UpdateEventSchema):
+            
+            if not event_id:
+                raise InvalidEventError("Invalid event")
+            
+            if not user_id:
+                raise ValueError("User ID not found")
+            
+            event_data = update_event_data.model_dump()
+            
+            try:
+                
+                existing_event = await self.events_repository.get_event_by_id(
+                    user_id,
+                    event_id
+                )
+                
+                if not existing_event:
+                    raise EventNotFoundError("Event not found")
+                
+                logger.info("Existing event has fetched successfully")
+                
+                new_starts_at = event_data.get(
+                                "starts_at",
+                                existing_event.starts_at
+                                )
+                
+                new_ends_at = event_data.get(
+                    "ends_at",
+                    existing_event.ends_at
+                )
+                
+                if new_ends_at <= new_starts_at:
+                    raise InvalidEventError("Event end time must be after start time")
+                
+                updated_event = await self.events_repository.update_event(
+                    existing_event,
+                    event_data
+                )
+                
+                logger.info("Event has updated successfully")
+                return updated_event
+                
+            
+            except SQLAlchemyError:
+                await self.db.rollback()
+                logger.info("Database error while creating new event")
+                raise
         
         
