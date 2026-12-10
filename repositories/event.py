@@ -54,6 +54,12 @@ class EventRespository:
         await self.db.flush()
         
         return event
+    
+    
+    async def delete(self, event:Events):
+        
+        await self.db.delete(event)
+        await self.db.flush()
         
         
     
