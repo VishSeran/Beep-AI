@@ -22,6 +22,7 @@ class UserNameUpdateRequest(BaseModel):
     
 class UserNameUpdateResponse(BaseModel):
    
+    user_id:uuid.UUID
     name:str 
     message:str
     
@@ -31,5 +32,12 @@ class UserPasswordUpdateRequest(BaseModel):
     
 class UserPasswordUpdateResponse(BaseModel):
     
+    user_id:uuid.UUID
+    message:str
+    
+    
+class UserDeleteResponse(BaseModel):
+    
+    user_id:uuid.UUID
     message:str
     

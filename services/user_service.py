@@ -104,31 +104,32 @@ class UserService:
         
     def update_password(self, updated_password: str, user_id:uuid.UUID) -> User:
             
-            if not updated_password:
-                raise ValueError("Password cannot be empty")
+        if not updated_password:
+            raise ValueError("Password cannot be empty")
+        
+        if not user_id:
+            raise ValueError("User id is missing")
+        
+        user = self.user_repository.get_by_id(user_id)
+        
+        if not user:
+            raise UserNotFoundError("User not found")
+        
+        updated_hash_pass = hash_password(updated_password)
             
-            if not user_id:
-                raise ValueError("User id is missing")
+        try:
             
-            user = self.user_repository.get_by_id(user_id)
+            updated_user = self.user_repository.update_password(updated_hash_pass, user)
+            self.db.commit()
+            self.db.refresh(updated_user)
             
-            if not user:
-                raise UserNotFoundError("User not found")
+            logger.info("User's password has updated successfully")
+            return updated_user
             
-            updated_hash_pass = hash_password(updated_password)
-                
-            try:
-                
-                updated_user = self.user_repository.update_password(updated_hash_pass, user)
-                self.db.commit()
-                self.db.refresh(updated_user)
-                
-                logger.info("User's password has updated successfully")
-                
-            except SQLAlchemyError:
-                self.db.rollback()
-                logger.exception("Database error in user update password")
-                raise
+        except SQLAlchemyError:
+            self.db.rollback()
+            logger.exception("Database error in user update password")
+            raise
             
             
                 

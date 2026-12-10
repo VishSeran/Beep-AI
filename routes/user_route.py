@@ -5,7 +5,14 @@ from configs.logger import get_logger
 from database.session import get_db
 from dependencies.auth import get_current_user
 from models.users import User
-from schema.user import GetUserResponse, UserNameUpdateRequest, UserNameUpdateResponse, UserPasswordUpdateRequest, UserPasswordUpdateResponse
+from schema.user import (
+    GetUserResponse,
+    UserDeleteResponse,
+    UserNameUpdateRequest,
+    UserNameUpdateResponse,
+    UserPasswordUpdateRequest,
+    UserPasswordUpdateResponse,
+)
 from services.user_service import UserService
 
 logger = get_logger("user-route")
@@ -46,6 +53,7 @@ def update_user_name(
     
     return {
         
+        "user_id": user_id,
         "name": updated_user.name,
         "message": "User name has updated successfully"
     }
@@ -68,9 +76,29 @@ def update_password(
     )
     
     return {
-        
+        "user_id": user_id,
         "message": "Password has updated successfully"
     }
+    
+@user_router.delete("/delete", response_model=UserDeleteResponse)
+def delete_account(
+    current_user:User = Depends(get_current_user),
+    db:Session = Depends(get_db)
+):
+    
+    user_id = current_user.id
+    
+    user_service = UserService(db)
+    logger.info("user service has initiated")
+    user_service.delete_user(user_id)
+    
+    return {
+        
+        "user_id": user_id,
+        "message": "User has deleted successfully"
+    }
+    
+    
     
     
     
