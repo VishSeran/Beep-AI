@@ -1,11 +1,13 @@
 import uuid
 
-from fastapi import Depends, Request, HTTPException
+from fastapi import Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from configs.logger import get_logger
 from database.session import get_db
+from exceptions.users import UserNotFoundError
 from security.jwt import validate_access_token
+from services.user_service import UserService
 
 logger = get_logger("auth-dependency")
 
@@ -41,4 +43,16 @@ def get_current_user(request:Request, db:Session = Depends(get_db)):
         )
         
     user_id = uuid.UUID(user_id_str)
+    logger.info("user id fetched")
+    
+    
+    user_service = UserService(db)
+        
+    current_user = user_service.get_user_by_id(user_id)
+    
+    if not current_user:
+        raise UserNotFoundError("User not found")
+    
+    logger.info("Current user has fetched")
+    return current_user
     
