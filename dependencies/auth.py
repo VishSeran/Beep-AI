@@ -2,7 +2,7 @@ import uuid
 
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from configs.logger import get_logger
 from database.session import get_db
@@ -12,9 +12,9 @@ from services.user_service import UserService
 logger = get_logger("auth-dependency")
 
 
-def get_current_user(
+async def get_current_user(
     request: Request,
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
 
     access_token = request.cookies.get("access_token")
@@ -57,7 +57,7 @@ def get_current_user(
     user_service = UserService(db)
 
     try:
-        current_user = user_service.get_user_by_id(user_id)
+        current_user = await user_service.get_user_by_id(user_id)
 
     except SQLAlchemyError:
         logger.exception("Database error while fetching authenticated user")

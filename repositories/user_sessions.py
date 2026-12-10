@@ -1,6 +1,6 @@
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from configs.logger import get_logger
 from models.user_sessions import UserSessions
@@ -9,19 +9,19 @@ logger = get_logger("User-session-repository")
 
 class UserSessionsRepository:
     
-    def __init__(self, db:Session):
+    def __init__(self, db:AsyncSession):
         
         self.db = db
         logger.info("db has initialted")
         
-    def create(self, session:UserSessions) -> UserSessions:
+    async def create(self, session:UserSessions) -> UserSessions:
         
         self.db.add(session)
-        self.db.flush()
+        await self.db.flush()
         
         return session
     
-    def get_session(self, hash_token:str) -> UserSessions | None:
+    async def get_session(self, hash_token:str) -> UserSessions | None:
         
         stmt = (
             select(UserSessions).where(
@@ -29,12 +29,12 @@ class UserSessionsRepository:
             )
         )
         
-        return self.db.scalar(stmt)
+        return await self.db.scalar(stmt)
     
-    def revoke(self, session:UserSessions) -> UserSessions:
+    async def revoke(self, session:UserSessions) -> UserSessions:
         
         session.revoke = True
-        self.db.flush()
+        await self.db.flush()
         
         return session
     

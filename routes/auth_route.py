@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Request, Response, status
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from configs.logger import get_logger
 from database.session import get_db
@@ -24,14 +24,14 @@ auth_router = APIRouter(
 @auth_router.post("/signup", 
                   response_model=SignUpResponse, 
                   status_code=status.HTTP_201_CREATED)
-def signup(
+async def signup(
     data: SignUpRequest,
-    db:Session = Depends(get_db)
+    db:AsyncSession = Depends(get_db)
 ):
     
     auth_service = AuthService(db)
     
-    new_user = auth_service.signup(
+    new_user = await auth_service.signup(
         name=data.name,
         email=data.email,
         password=data.password
@@ -45,16 +45,16 @@ def signup(
     }
 
 @auth_router.post("/login", response_model=LogInResponse)
-def login(
+async def login(
     data:LogInRequest,
     response: Response,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     
 ):
     
     auth_service = AuthService(db)
     
-    login_response = auth_service.login(
+    login_response = await auth_service.login(
         email=data.email,
         password=data.password
     )
@@ -96,10 +96,10 @@ def login(
     }
     
 @auth_router.post("/logout", response_model=LogOutResponse)
-def logout(
+async def logout(
     request:Request,
     response:Response,
-    db:Session = Depends(get_db)
+    db:AsyncSession = Depends(get_db)
     
 ):
     
@@ -107,7 +107,7 @@ def logout(
     
     if refresh_token:
         auth_service = AuthService(db)
-        auth_service.logout(
+        await auth_service.logout(
             refresh_token
         )
     
@@ -126,16 +126,16 @@ def logout(
     }
     
 @auth_router.get("/refresh", response_model=RefreshAccessToken)    
-def refresh(
+async def refresh(
     request:Request,
     response:Response,
-    db:Session = Depends(get_db)
+    db:AsyncSession = Depends(get_db)
 ):
     
     refresh_token = request.cookies.get("refresh_token")
     
     auth_service = AuthService(db)
-    new_access_token = auth_service.refresh_access_token(
+    new_access_token = await auth_service.refresh_access_token(
         refresh_token
     )
     logger.info("New access token has created")
@@ -151,7 +151,7 @@ def refresh(
     logger.info('Cookies has updated')
     
     return {
-        "meesage": "Access token has refreshed"
+        "message": "Access token has refreshed"
     }
     
     
