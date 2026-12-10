@@ -1,14 +1,14 @@
 import uuid
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from configs.logger import get_logger
 from models.events import Events
 
 logger = get_logger("event-repository")
 
-class EventRespository:
+class EventsRespository:
     
     def __init__(self, db:AsyncSession):
         

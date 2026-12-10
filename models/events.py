@@ -2,12 +2,11 @@ import uuid
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
-from sqlalchemy import UUID, Boolean, DateTime, ForeignKey, Index, Integer, String
-from sqlalchemy import Enum as SQLEnum
+from sqlalchemy import UUID, Boolean, DateTime, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database.base import Base
-from enums.enums import EventCategories, EventPriority, EventStatus, NotificationChannel
+from enums.enums import EventCategories, EventPriority, EventStatus
 from models.event_notifications import EventNotification
 
 if TYPE_CHECKING:
