@@ -23,7 +23,7 @@ class EventRespository:
         
         return event
     
-    async def get_event_by_id(self, user_id:uuid.UUID, event_id:uuid.UUID):
+    async def get_event_by_id(self, user_id:uuid.UUID, event_id:uuid.UUID) -> Events | None:
         
         stmt = (
             select(Events).where(
@@ -33,5 +33,16 @@ class EventRespository:
         )
         
         return await self.db.scalar(stmt)
+    
+    
+    async def get_all_events(self, user_id:uuid.UUID) -> list[Events]:
+        
+        stmt = (
+            select(Events).where(
+                Events.user_id == user_id
+            )
+        )
+        
+        return (await self.db.scalars(stmt)).all()
     
     
