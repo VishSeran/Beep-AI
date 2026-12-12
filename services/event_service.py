@@ -169,6 +169,23 @@ class EventsService:
         if not user_id:
             raise ValueError("User ID not found")
         
+        try:
+            
+            event = await self.events_repository.get_event_by_id(
+                user_id,
+                event_id
+            )
+            
+            if event is None:
+                logger.info("No any events")
+                        
+            logger.info("Event is fetched")
+            return event
+            
+        except SQLAlchemyError:
+            logger.info("Database error while fetching event")
+            raise
+        
         
         
         
