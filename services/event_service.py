@@ -32,8 +32,7 @@ class EventsService:
         
         if event.ends_at and event.ends_at <= event.starts_at:
             raise InvalidEventError("Event end time must be after start time")
-        
-        event_data = event.model_dump()
+
         new_event = Events(
             
             **event_data,
@@ -140,5 +139,25 @@ class EventsService:
             await self.db.rollback()
             logger.exception("Database error while event deleting")
             raise
+        
+        
+    async def get_all_events(self, user_id:uuid.UUID) -> list:
+        
+        if not user_id:
+            raise ValueError("User ID not found")
+        
+        try:
+        
+            events = await self.events_repository.get_all_events(user_id)
+            
+        except SQLAlchemyError:
+            logger.info("Database error while fetching events")
+            raise
+        
+        if events is None:
+            logger.info("No any events")
+            
+        logger.info("Events are fetched")
+        return events
         
         
