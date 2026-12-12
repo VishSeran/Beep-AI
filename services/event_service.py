@@ -159,5 +159,16 @@ class EventsService:
             
         logger.info("Events are fetched")
         return events
+    
+    
+    async def get_event_by_id(self, event_id:uuid.UUID, user_id:uuid.UUID):
+        
+        if not event_id:
+            raise InvalidEventError("Invalid event")
+        
+        if not user_id:
+            raise ValueError("User ID not found")
+        
+        
         
         
