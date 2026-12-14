@@ -32,6 +32,8 @@ class EventsService:
         
         if event.ends_at and event.ends_at <= event.starts_at:
             raise InvalidEventError("Event end time must be after start time")
+        
+        event_data = event.model_dump()
 
         new_event = Events(
             
