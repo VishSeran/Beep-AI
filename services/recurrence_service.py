@@ -1,5 +1,7 @@
+
 from dataclasses import dataclass
 from datetime import datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from dateutil.rrule import _rrulestr
 
 @dataclass(frozen=True)
@@ -9,7 +11,39 @@ class EventOccurence:
 
 class RecurrenceService:
     
+    @staticmethod
+    def _build_rule(
 
-        
+        starts_at: datetime,
+        recurrence_rule: str,
+        timezone: str = "Asia/Colombo"
+    ):
+
+        if starts_at.tzinfo is None or starts_at.utcoffset() is None:
+            raise ValueError("starts_at must be timezone-aware")
+
+        try:
+
+            event_timezone = ZoneInfo(timezone)
+
+        except ZoneInfoNotFoundError as e:
+            raise ValueError("Invalid event timezone") from e
     
+        local_start = starts_at.astimezone(event_timezone)
         
+        if not recurrence_rule or not recurrence_rule.strip():
+            raise ValueError ("Recurrence rule cannot be empty")
+        
+        try:
+            
+            rule = _rrulestr(
+                recurrence_rule,
+                dtstart=local_start,
+                forceset=False,
+                compatible=False
+            )
+    
+        except (ValueError, TypeError, OverflowError) as exc:
+            raise ValueError("Invalid recurrence rule") from exc
+        
+        return rule
