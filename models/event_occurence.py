@@ -1,8 +1,10 @@
 
 import uuid
+from datetime import datetime, timezone
 
-from sqlalchemy import UniqueConstraint, ForeignKey, UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import UUID, DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from database.base import Base
 
 
@@ -26,4 +28,60 @@ class EventOccurrenceModel(Base):
         default=uuid.uuid4
     )
     
-    event_id: Mapped
+    event_id: Mapped[uuid.UUID] = mapped_column(
+        
+        UUID(as_uuid=True),
+        ForeignKey(
+            "events.id",
+            ondelete="CASCADE"
+        ),
+        nullable=False,
+        index=True
+    )
+    
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "users.id",
+            ondelete="CASCADE"
+        ),
+        nullable=False,
+        index=True
+    )
+    
+    starts_at: Mapped[datetime] = mapped_column(
+        
+        DateTime(timezone=True),
+        nullable=False,
+        
+    )
+    
+    ends_at: Mapped[datetime] = mapped_column(
+        
+        DateTime(timezone=True),
+        nullable=False
+    )
+    
+    status: Mapped[str] = mapped_column(
+        String(20),
+        default="scheduled",
+        nullable=False,
+    )
+    
+    create_at: Mapped[datetime] = mapped_column(
+        
+        DateTime(timezone=True),
+        nullable=False,
+        default= lambda: datetime.now(timezone.utc)
+    )
+    
+    event = relationship("Events", back_populates="occurrences")
+    
+    update_at: Mapped[datetime] = mapped_column(
+            
+        DateTime(timezone=True),
+        nullable=False,
+        default= lambda: datetime.now(timezone.utc),
+        onupdate= lambda: datetime.now(timezone.utc)
+    )
+    

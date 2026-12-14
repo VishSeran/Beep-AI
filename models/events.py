@@ -119,6 +119,12 @@ class Events(Base):
         nullable=True,
     )
     
+    occurrences = relationship(
+        "EventOccurrenceModel",
+        back_populates="event",
+        cascade="all, delete-orphan"
+    )
+    
     notifications: Mapped[list["EventNotification"]] = relationship(
         "EventNotification",
         back_populates="event",
