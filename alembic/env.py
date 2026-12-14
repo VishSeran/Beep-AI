@@ -1,11 +1,14 @@
+import asyncio
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import pool
+from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
 from configs.settings import project_settings
 from database.base import Base
 from models.event_notifications import EventNotification
+from models.event_occurence import EventOccurrences
 from models.events import Events
 from models.user_sessions import UserSessions
 from models.users import User
@@ -55,29 +58,50 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
-def run_migrations_online() -> None:
-    """Run migrations in 'online' mode.
-
-    In this scenario we need to create an Engine
-    and associate a connection with the context.
-
-    """
+def do_run_migrations(connection) -> None:
     
-    config.set_main_option("sqlalchemy.url", project_settings.DATABASE_URL)
+    """Configure and execute migrations using the connection."""
     
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        compare_type=True
+    )
+    
+    with context.begin_transaction():
+        context.run_migrations()
+        
+        
+async def run_async_migrations() -> None:
+    
+    """Create an asynchronous engine and run migrations."""
+    
+    configuration = config.get_section(
+        config.config_ini_section,
+        {}
+    )
+    
+    configuration["sqlalchemy.url"] = project_settings.DATABASE_URL
+
+    connectable = async_engine_from_config(
+        configuration,
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
+    
+    try:
+        
+        async with connectable.connect() as connection:
+            await connection.run_sync(do_run_migrations)
+            
+    finally:
+        await connectable.dispose()
+        
+        
+def run_migrations_online() -> None:
+    """Run migrations using an asynchronous database connection."""
 
-    with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
-
-        with context.begin_transaction():
-            context.run_migrations()
+    asyncio.run(run_async_migrations())
 
 
 if context.is_offline_mode():

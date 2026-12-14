@@ -7,11 +7,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database.base import Base
 from enums.enums import EventCategories, EventPriority, EventStatus
-from models.event_notifications import EventNotification
 
 if TYPE_CHECKING:
-    from models.event_notifications import EventNotification
-
+    from models.event_occurence import EventOccurrences
 
 class Events(Base):
     
@@ -119,19 +117,13 @@ class Events(Base):
         nullable=True,
     )
     
-    occurrences = relationship(
-        "EventOccurrenceModel",
-        back_populates="event",
-        cascade="all, delete-orphan"
-    )
-    
-    notifications: Mapped[list["EventNotification"]] = relationship(
-        "EventNotification",
+    occurrences: Mapped[list["EventOccurrences"]] = relationship(
+        "EventOccurrences",
         back_populates="event",
         cascade="all, delete-orphan",
         passive_deletes=True
-        
     )
+    
     
     completed_at: Mapped[datetime | None] = mapped_column(
         

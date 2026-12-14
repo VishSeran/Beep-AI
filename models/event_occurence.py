@@ -1,14 +1,25 @@
 
 import uuid
 from datetime import datetime, timezone
+from typing import TYPE_CHECKING
 
-from sqlalchemy import UUID, DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import (
+    UUID,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database.base import Base
 
+if TYPE_CHECKING:
+    from models.event_notifications import EventNotification
 
-class EventOccurrenceModel(Base):
+class EventOccurrences(Base):
     
     __tablename__ = "event_occurrences"
     
@@ -16,8 +27,17 @@ class EventOccurrenceModel(Base):
         UniqueConstraint(
             "event_id",
             "starts_at",
-            name="uq_event_occurrence_start"
-        )
+            name="uq_event_occurrence_start",
+        ),
+        CheckConstraint(
+            "ends_at > starts_at",
+            name="ck_event_occurrence_end_after_start",
+        ),
+        Index(
+            "ix_event_occurrences_event_starts",
+            "event_id",
+            "starts_at",
+        ),
     )
     
     id: Mapped[uuid.UUID] = mapped_column(
@@ -76,6 +96,14 @@ class EventOccurrenceModel(Base):
     )
     
     event = relationship("Events", back_populates="occurrences")
+    
+    notifications: Mapped[list["EventNotification"]] = relationship(
+        "EventNotification",
+        back_populates="event",
+        cascade="all, delete-orphan",
+        passive_deletes=True
+        
+    )
     
     update_at: Mapped[datetime] = mapped_column(
             
