@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-from dateutil.rrule import _rrulestr
+from dateutil.rrule import rrulestr
 
 @dataclass(frozen=True)
 class EventOccurence:
@@ -36,7 +36,7 @@ class RecurrenceService:
         
         try:
             
-            rule = _rrulestr(
+            rule = rrulestr(
                 recurrence_rule,
                 dtstart=local_start,
                 forceset=False,
@@ -47,3 +47,19 @@ class RecurrenceService:
             raise ValueError("Invalid recurrence rule") from exc
         
         return rule
+    
+    @classmethod
+    def validate_rule(
+        cls,
+        starts_at: datetime,
+        recurrence_rule: str,
+        timezone: str
+    ) -> bool:
+        
+        cls._build_rule(
+            starts_at,
+            recurrence_rule,
+            timezone
+        )
+        
+        return True
