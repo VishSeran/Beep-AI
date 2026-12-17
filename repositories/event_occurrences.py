@@ -1,13 +1,11 @@
 
 import uuid
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from configs.logger import get_logger
 from models.event_occurence import EventOccurrences
-
 
 logger = get_logger("Event-occurrence-repository")
 
@@ -58,5 +56,8 @@ class EventOccurrencesRepository:
         return event_occurrence
     
     
-    
+    async def delete(self, event_occurrence: EventOccurrences):
+        
+        await self.db.delete(event_occurrence)
+        await self.db.flush()
     
