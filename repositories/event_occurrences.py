@@ -37,15 +37,25 @@ class EventOccurrencesRepository:
         return await self.db.scalar(stmt)
     
     
-    async def get_by_event_id(self, event_id: uuid.UUID) -> list:
+    async def get_by_event_id(self, event_id: uuid.UUID , user_id: uuid.UUID) -> list:
         
         stmt = (
             select(EventOccurrences).where(
-                EventOccurrences.event_id == event_id
+                EventOccurrences.event_id == event_id,
+                EventOccurrences.user_id == user_id
             )
         )
         
         return list((await self.db.scalars(stmt)).all())
+    
+    
+    async def update(self, event_occurrence: EventOccurrences, data:dict) -> EventOccurrences:
+        
+        for key, value in data.items():
+            setattr(event_occurrence, key, value)
+            
+        await self.db.flush()
+        return event_occurrence
     
     
     
