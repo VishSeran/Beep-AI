@@ -1,7 +1,7 @@
 
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from configs.logger import get_logger
@@ -60,4 +60,17 @@ class EventOccurrencesRepository:
         
         await self.db.delete(event_occurrence)
         await self.db.flush()
-    
+        
+        
+    async def delete_by_event_id(self, event_id:uuid.UUID, user_id: uuid.UUID):
+        
+        stmt = (
+            
+            delete(EventOccurrences).where(
+                EventOccurrences.event_id == event_id,
+                EventOccurrences.user_id == user_id
+            )
+        )
+        
+        await self.db.execute(stmt)
+        await self.db.flush()
