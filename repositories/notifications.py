@@ -1,8 +1,9 @@
 
 import uuid
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from configs.logger import get_logger
 from models.event_notifications import EventNotification
 
