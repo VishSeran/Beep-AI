@@ -23,11 +23,14 @@ class NotificationRepository:
         for key, value in data.items():
             setattr(notification, key, value)
             
-        self.db.add(notification)
         await self.db.flush()
         
         return notification
     
+    async def delete(self, notification: EventNotification):
+        
+        await self.db.delete(notification)
+        await self.db.flush()
     
         
     
