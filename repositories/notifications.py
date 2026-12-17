@@ -18,6 +18,16 @@ class NotificationRepository:
         
         return notification    
     
+    async def update(self, notification: EventNotification, data:dict) -> EventNotification:
+        
+        for key, value in data.items():
+            setattr(notification, key, value)
+            
+        self.db.add(notification)
+        await self.db.flush()
+        
+        return notification
+    
     
         
     
