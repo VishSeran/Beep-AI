@@ -9,6 +9,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.dialects.postgresql import UUID
@@ -18,7 +19,7 @@ from database.base import Base
 from enums.enums import NotificationChannel, NotificationStatus
 
 if TYPE_CHECKING:
-    from models.events import Events
+    from models.event_occurence import EventOccurrences
 
 
 class EventNotification(Base):
@@ -31,11 +32,13 @@ class EventNotification(Base):
         primary_key=True,
         default=uuid.uuid4,
     )
-
     
-    event_id: Mapped[uuid.UUID] = mapped_column(
+    occurrence_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("events.id", ondelete="CASCADE"),
+        ForeignKey(
+            "event_occurrences.id",
+            ondelete="CASCADE",
+        ),
         nullable=False,
     )
 
@@ -94,11 +97,9 @@ class EventNotification(Base):
         server_default=func.now(),
     )
 
- 
-
-    event: Mapped["Events"] = relationship(
-        "Events",
-        back_populates="notifications",
+    occurrence: Mapped["EventOccurrences"] = relationship(
+        "EventOccurrences",
+        back_populates="notifications"
     )
 
   
@@ -117,7 +118,13 @@ class EventNotification(Base):
             "scheduled_at",
         ),
         Index(
-            "ix_event_notifications_event_id",
-            "event_id",
+            "ix_event_notifications_occurrence_id",
+            "occurrence_id",
+        ),
+        UniqueConstraint(
+            "occurrence_id",
+            "channel",
+            "minutes_before",
+            name="uq_occurrence_notification_reminder",
         ),
     )

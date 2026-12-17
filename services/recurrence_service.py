@@ -1,11 +1,14 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+from datetime import timezone as dt_timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
 from dateutil.rrule import rrulestr
 
+
 @dataclass(frozen=True)
-class EventOccurence:
+class EventOccurrence:
     starts_at: datetime
     ends_at: datetime
 
@@ -66,7 +69,7 @@ class RecurrenceService:
     
     
     @classmethod
-    def get_next_occurences(
+    def get_next_occurrences(
         cls,
         starts_at: datetime,
         ends_at: datetime,
@@ -74,7 +77,7 @@ class RecurrenceService:
         timezone: str,
         count: int = 10,
         after: datetime | None = None
-    ) -> list[EventOccurence]:
+    ) -> list[EventOccurrence]:
         
         
         if ends_at <= starts_at:
@@ -116,10 +119,98 @@ class RecurrenceService:
             
             occurence_end = occuence_start +  duration
             occurrences.append(
-                EventOccurence(
+                EventOccurrence(
                     starts_at=occuence_start,
                     ends_at=occurence_end
                 )
             )
             
+        return occurrences
+    
+    
+    
+    @staticmethod
+    def get_occurrences_between(
+        starts_at: datetime,
+        ends_at: datetime,
+        recurrence_rule: str,
+        timezone: str,
+        window_start: datetime,
+        window_end: datetime,
+    ) -> list[EventOccurrence]:
+
+        # 1. Validate datetime inputs
+        if starts_at.tzinfo is None or starts_at.utcoffset() is None:
+            raise ValueError("starts_at must be timezone-aware")
+
+        if ends_at.tzinfo is None or ends_at.utcoffset() is None:
+            raise ValueError("ends_at must be timezone-aware")
+
+        if window_start.tzinfo is None or window_start.utcoffset() is None:
+            raise ValueError("window_start must be timezone-aware")
+
+        if window_end.tzinfo is None or window_end.utcoffset() is None:
+            raise ValueError("window_end must be timezone-aware")
+
+        if ends_at <= starts_at:
+            raise ValueError("ends_at must be after starts_at")
+
+        if window_end <= window_start:
+            raise ValueError("window_end must be after window_start")
+
+        # 2. Get the event timezone
+        try:
+            tz = ZoneInfo(timezone)
+        except Exception as exc:
+            raise ValueError(f"Invalid timezone: {timezone}") from exc
+
+        # 3. Convert event start to its local timezone
+        local_start = starts_at.astimezone(tz)
+
+        # 4. Build the recurrence rule
+        rule = RecurrenceService._build_rule(
+            starts_at=starts_at,
+            recurrence_rule=recurrence_rule,
+            timezone=timezone,
+        )
+
+        # 5. Convert the requested window to event timezone
+        local_window_start = window_start.astimezone(tz)
+        local_window_end = window_end.astimezone(tz)
+
+        # 6. Calculate the original event duration
+        # Use UTC to preserve actual elapsed duration across DST changes.
+        duration = (
+            ends_at.astimezone(dt_timezone.utc)
+            - starts_at.astimezone(dt_timezone.utc)
+        )
+
+        # 7. Get every occurrence within the requested window
+        occurrence_starts = rule.between(
+            local_window_start,
+            local_window_end,
+            inc=True,
+        )
+
+        # 8. Build occurrence objects
+        occurrences = []
+
+        for occurrence_start in occurrence_starts:
+
+            # Convert occurrence to event timezone
+            occurrence_start = occurrence_start.astimezone(tz)
+
+            # Preserve original event duration
+            occurrence_end = (
+                occurrence_start.astimezone(dt_timezone.utc)
+                + duration
+            ).astimezone(tz)
+
+            occurrences.append(
+                EventOccurrence(
+                    starts_at=occurrence_start,
+                    ends_at=occurrence_end,
+                )
+            )
+
         return occurrences
