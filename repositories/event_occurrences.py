@@ -1,5 +1,8 @@
 
+import uuid
+
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 
 
 from configs.logger import get_logger
@@ -21,5 +24,29 @@ class EventOccurrencesRepository:
         await self.db.flush()
         
         return event_occurrence
+    
+    
+    async def get_by_id(self, id: uuid.UUID) -> EventOccurrences | None:
+        
+        stmt = (
+            select(EventOccurrences).where(
+                EventOccurrences.id == id
+            )
+        )
+        
+        return await self.db.scalar(stmt)
+    
+    
+    async def get_by_event_id(self, event_id: uuid.UUID) -> list:
+        
+        stmt = (
+            select(EventOccurrences).where(
+                EventOccurrences.event_id == event_id
+            )
+        )
+        
+        return list((await self.db.scalars(stmt)).all())
+    
+    
     
     
