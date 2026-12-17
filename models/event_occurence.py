@@ -88,12 +88,6 @@ class EventOccurrences(Base):
         nullable=False,
     )
     
-    create_at: Mapped[datetime] = mapped_column(
-        
-        DateTime(timezone=True),
-        nullable=False,
-        default= lambda: datetime.now(timezone.utc)
-    )
     
     event = relationship("Events", back_populates="occurrences")
     
@@ -103,6 +97,13 @@ class EventOccurrences(Base):
         cascade="all, delete-orphan",
         passive_deletes=True
         
+    )
+    
+    create_at: Mapped[datetime] = mapped_column(
+        
+        DateTime(timezone=True),
+        nullable=False,
+        default= lambda: datetime.now(timezone.utc)
     )
     
     update_at: Mapped[datetime] = mapped_column(
