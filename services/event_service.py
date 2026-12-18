@@ -6,9 +6,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from configs.logger import get_logger
 from enums.enums import EventStatus
 from exceptions.events import EventNotFoundError, InvalidEventError
+from models.event_occurence import EventOccurrences
 from models.events import Events
 from repositories.event import EventsRespository
 from schema.event import CreateEventSchema, UpdateEventSchema
+from schema.event_occurrence import CreateEventOccurrenceSchema
 from services.event_occurrence_service import EventOccurrenceService
 from services.recurrence_service import RecurrenceService
 
@@ -78,6 +80,15 @@ class EventsService:
             
         elif not event.is_recurring and not event.recurrence_rule and event.is_all_day and event.event_date:
             
+            
+            event_data = CreateEventOccurrenceSchema(
+                occurrence_date=event.event_date
+            )
+            event_occurrences = await self.event_occurrence_service.create_occurrence(
+                user_id,
+                new_event.id,
+                event_data
+            )
             
             
             

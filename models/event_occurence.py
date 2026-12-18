@@ -69,14 +69,14 @@ class EventOccurrences(Base):
         index=True
     )
     
-    starts_at: Mapped[datetime] = mapped_column(
+    starts_at: Mapped[datetime | None] = mapped_column(
         
         DateTime(timezone=True),
         nullable=False,
         
     )
     
-    ends_at: Mapped[datetime] = mapped_column(
+    ends_at: Mapped[datetime | None] = mapped_column(
         
         DateTime(timezone=True),
         nullable=False
