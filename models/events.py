@@ -79,10 +79,10 @@ class Events(Base):
     )
     
     
-    starts_at: Mapped[datetime] = mapped_column(
+    starts_at: Mapped[datetime | None] = mapped_column(
         
         DateTime(timezone=True),
-        nullable=False
+        nullable=True
     )
     
     ends_at: Mapped[datetime | None] = mapped_column(
@@ -104,6 +104,12 @@ class Events(Base):
         Boolean,
         default=False,
         nullable=False
+    )
+    
+    event_date: Mapped[datetime | None] = mapped_column(
+
+        DateTime(timezone=True),
+        nullable=True
     )
     
     is_recurring: Mapped[bool] = mapped_column(

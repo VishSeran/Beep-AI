@@ -1,6 +1,6 @@
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from datetime import timezone as dt_timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -11,29 +11,40 @@ from dateutil.rrule import rrulestr
 class EventOccurrence:
     starts_at: datetime
     ends_at: datetime
+    
+    
+@dataclass
+class AllDayOccurrence:
+    occurrence_date: date
 
 class RecurrenceService:
     
     @staticmethod
     def _build_rule(
 
-        starts_at: datetime,
+        starts_at: datetime | date,
         recurrence_rule: str,
         timezone: str = "Asia/Colombo"
     ):
-
-        if starts_at.tzinfo is None or starts_at.utcoffset() is None:
-            raise ValueError("starts_at must be timezone-aware")
-
-        try:
-
-            event_timezone = ZoneInfo(timezone)
-
-        except ZoneInfoNotFoundError as e:
-            raise ValueError("Invalid event timezone") from e
-    
-        local_start = starts_at.astimezone(event_timezone)
         
+        
+        if isinstance(starts_at, datetime):
+
+            if starts_at.tzinfo is None or starts_at.utcoffset() is None:
+                raise ValueError("starts_at must be timezone-aware")
+
+            try:
+
+                event_timezone = ZoneInfo(timezone)
+
+            except ZoneInfoNotFoundError as e:
+                raise ValueError("Invalid event timezone") from e
+        
+            local_start = starts_at.astimezone(event_timezone)
+            
+        elif not isinstance(starts_at, date):
+            raise TypeError("starts_at must be a date or datetime")
+            
         if not recurrence_rule or not recurrence_rule.strip():
             raise ValueError ("Recurrence rule cannot be empty")
         
@@ -50,6 +61,7 @@ class RecurrenceService:
             raise ValueError("Invalid recurrence rule") from exc
         
         return rule
+    
     
     @classmethod
     def validate_rule(
@@ -214,3 +226,57 @@ class RecurrenceService:
             )
 
         return occurrences
+    
+    
+    @classmethod
+    def get_next_all_day_occurrences(
+        cls,
+        starts_at: date,
+        recurrence_rule:str,
+        timezone: str | None,
+        count: int = 10,
+        after: date | None = None
+        
+    ) -> list[AllDayOccurrence]:
+        
+        
+        if not isinstance(starts_at, date) or isinstance(starts_at, datetime):
+            raise TypeError("starts_at must be a date")
+        
+        if count < 1 or count > 100:
+            raise ValueError("count must be between 1 and 100")
+        
+        if not timezone:
+            timezone = "Asia/Colombo"
+        
+        rule = cls._build_rule(
+            starts_at,
+            recurrence_rule,
+            timezone
+        )
+        
+        if after is None:
+            after = starts_at
+        elif not isinstance(after, date) or isinstance(after, datetime):
+            raise ValueError("after must be a date")
+        
+        occurrence_dates = rule.xafter(
+            after,
+            count,
+            inc=True
+        )
+        
+        occurrences = []
+        
+        for occurrence_date in occurrence_dates:
+            occurrences.append(
+                AllDayOccurrence(
+                    occurrence_date=occurrence_date
+                )
+            )
+            
+            
+        return occurrences
+        
+        
+        

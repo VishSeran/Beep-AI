@@ -9,6 +9,8 @@ from exceptions.events import EventNotFoundError, InvalidEventError
 from models.events import Events
 from repositories.event import EventsRespository
 from schema.event import CreateEventSchema, UpdateEventSchema
+from services.event_occurrence_service import EventOccurrenceService
+from services.recurrence_service import RecurrenceService
 
 logger = get_logger("events-service")
 
@@ -20,7 +22,8 @@ class EventsService:
         self.db = db
         self.events_repository = EventsRespository(db)
         logger.info("Event repository has initiated")
-        
+        self.event_occurrence_service = EventOccurrenceService(db)
+        logger.info("Event Occurrence service has initiated")
     
     async def create_event(self, user_id:uuid.UUID , event:CreateEventSchema) -> Events:
         
@@ -30,8 +33,14 @@ class EventsService:
         if not user_id:
             raise ValueError("User ID not found")
         
-        if event.ends_at and event.ends_at <= event.starts_at:
+        if event.ends_at and event.starts_at and event.ends_at <= event.starts_at:
             raise InvalidEventError("Event end time must be after start time")
+        
+        if event.is_all_day and event.starts_at or event.ends_at:
+            raise InvalidEventError("All-day event must not include start or end time")
+        
+        if event.is_all_day and not event.starts_at or not event.ends_at:
+            raise InvalidEventError("Start or end time not found")
         
         event_data = event.model_dump()
 
@@ -42,8 +51,26 @@ class EventsService:
             status= EventStatus.PENDING.value
             
         )
+        
         logger.info("New event object has created")
         
+        if event.is_recurring and event.recurrence_rule and not event.is_all_day:
+            
+            event_occurrences = RecurrenceService.get_next_occurrences(
+                
+                event.starts_at,
+                event.ends_at,
+                event.recurrence_rule,
+                event.timezone
+            
+            )
+            
+            
+            
+
+        
+
+            
         
         try:
             
