@@ -22,7 +22,7 @@ class RecurrenceService:
     @staticmethod
     def _build_rule(
 
-        starts_at: datetime,
+        starts_at: datetime | date,
         recurrence_rule: str,
         timezone: str = "Asia/Colombo"
     ):
@@ -231,13 +231,52 @@ class RecurrenceService:
     @classmethod
     def get_next_all_day_occurrences(
         cls,
-        start_at: date,
+        starts_at: date,
         recurrence_rule:str,
+        timezone: str | None,
         count: int = 10,
         after: date | None = None
         
-    ):
+    ) -> list[AllDayOccurrence]:
         
         
-        if not isinstance(start_at, date) or isinstance(start_at, datetime):
+        if not isinstance(starts_at, date) or isinstance(starts_at, datetime):
             raise TypeError("starts_at must be a date")
+        
+        if count < 1 or count > 100:
+            raise ValueError("count must be between 1 and 100")
+        
+        if not timezone:
+            timezone = "Asia/Colombo"
+        
+        rule = cls._build_rule(
+            starts_at,
+            recurrence_rule,
+            timezone
+        )
+        
+        if after is None:
+            after = starts_at
+        elif not isinstance(after, date) or isinstance(after, datetime):
+            raise ValueError("after must be a date")
+        
+        occurrence_dates = rule.xafter(
+            after,
+            count,
+            inc=True
+        )
+        
+        occurrences = []
+        
+        for occurrence_date in occurrence_dates:
+            occurrences.append(
+                AllDayOccurrence(
+                    occurrence_date=occurrence_date
+                )
+            )
+            
+            
+        return occurrences
+        
+        
+        
