@@ -1,6 +1,6 @@
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from datetime import timezone as dt_timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -11,6 +11,11 @@ from dateutil.rrule import rrulestr
 class EventOccurrence:
     starts_at: datetime
     ends_at: datetime
+    
+    
+@dataclass
+class AllDayOccurrence:
+    occurrence_date: date
 
 class RecurrenceService:
     
@@ -21,19 +26,25 @@ class RecurrenceService:
         recurrence_rule: str,
         timezone: str = "Asia/Colombo"
     ):
-
-        if starts_at.tzinfo is None or starts_at.utcoffset() is None:
-            raise ValueError("starts_at must be timezone-aware")
-
-        try:
-
-            event_timezone = ZoneInfo(timezone)
-
-        except ZoneInfoNotFoundError as e:
-            raise ValueError("Invalid event timezone") from e
-    
-        local_start = starts_at.astimezone(event_timezone)
         
+        
+        if isinstance(starts_at, datetime):
+
+            if starts_at.tzinfo is None or starts_at.utcoffset() is None:
+                raise ValueError("starts_at must be timezone-aware")
+
+            try:
+
+                event_timezone = ZoneInfo(timezone)
+
+            except ZoneInfoNotFoundError as e:
+                raise ValueError("Invalid event timezone") from e
+        
+            local_start = starts_at.astimezone(event_timezone)
+            
+        elif not isinstance(starts_at, date):
+            raise TypeError("starts_at must be a date or datetime")
+            
         if not recurrence_rule or not recurrence_rule.strip():
             raise ValueError ("Recurrence rule cannot be empty")
         
@@ -215,3 +226,18 @@ class RecurrenceService:
             )
 
         return occurrences
+    
+    
+    @classmethod
+    def get_next_all_day_occurrences(
+        cls,
+        start_at: date,
+        recurrence_rule:str,
+        count: int = 10,
+        after: date | None = None
+        
+    ):
+        
+        
+        if not isinstance(start_at, date) or isinstance(start_at, datetime):
+            raise TypeError("starts_at must be a date")
