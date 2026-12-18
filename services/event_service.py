@@ -25,7 +25,7 @@ class EventsService:
         self.event_occurrence_service = EventOccurrenceService(db)
         logger.info("Event Occurrence service has initiated")
     
-    async def create_event(self, user_id:uuid.UUID , event:CreateEventSchema) -> Events:
+    async def create_event(self, user_id:uuid.UUID , event:CreateEventSchema, count: int) -> Events:
         
         if not event:
             raise InvalidEventError("Invalid event")
@@ -54,6 +54,8 @@ class EventsService:
         
         logger.info("New event object has created")
         
+        event_occurrences = []
+        
         if event.is_recurring and event.recurrence_rule and not event.is_all_day:
             
             event_occurrences = RecurrenceService.get_next_occurrences(
@@ -64,6 +66,19 @@ class EventsService:
                 event.timezone
             
             )
+            
+        elif event.is_recurring and event.recurrence_rule and event.is_all_day and event.event_date:
+            
+            event_occurrences = RecurrenceService.get_next_all_day_occurrences(
+                event.event_date,
+                event.recurrence_rule,
+                event.timezone,
+                count
+            )
+            
+        elif not event.is_recurring and not event.recurrence_rule and event.is_all_day and event.event_date:
+            
+            
             
             
             

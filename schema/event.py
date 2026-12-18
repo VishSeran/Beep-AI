@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -19,6 +19,7 @@ class CreateEventSchema(BaseModel):
 
     is_all_day: bool = False
     is_recurring: bool = False
+    event_date: date | None = None
     recurrence_rule: str | None = None
     
 
