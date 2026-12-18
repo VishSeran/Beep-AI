@@ -51,6 +51,7 @@ class RecurrenceService:
         
         return rule
     
+    
     @classmethod
     def validate_rule(
         cls,

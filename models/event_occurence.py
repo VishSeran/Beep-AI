@@ -82,6 +82,12 @@ class EventOccurrences(Base):
         nullable=False
     )
     
+    occurrence_date: Mapped[datetime | None] = mapped_column(
+        
+        DateTime(timezone=True),
+        nullable=True
+    )
+    
     status: Mapped[str] = mapped_column(
         String(20),
         default="scheduled",
