@@ -9,6 +9,8 @@ from exceptions.events import EventNotFoundError, InvalidEventError
 from models.events import Events
 from repositories.event import EventsRespository
 from schema.event import CreateEventSchema, UpdateEventSchema
+from schema.event_occurrence import CreateEventOccurrenceSchema
+from services.event_occurrence_service import EventOccurrenceService
 
 logger = get_logger("events-service")
 
@@ -20,7 +22,8 @@ class EventsService:
         self.db = db
         self.events_repository = EventsRespository(db)
         logger.info("Event repository has initiated")
-        
+        self.event_occurrence_service = EventOccurrenceService(db)
+        logger.info("Event Occurrence service has initiated")
     
     async def create_event(self, user_id:uuid.UUID , event:CreateEventSchema) -> Events:
         
@@ -42,8 +45,13 @@ class EventsService:
             status= EventStatus.PENDING.value
             
         )
+        
         logger.info("New event object has created")
         
+        if event.is_recurring:
+            
+            if not event.recurrence_rule:
+                raise InvalidEventError("Recurrence rule not found")
         
         try:
             

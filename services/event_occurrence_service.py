@@ -44,6 +44,7 @@ class EventOccurrenceService:
             
         )
         logger.info("New event occurrence object has created")
+         
         
         try:
          
