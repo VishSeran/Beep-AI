@@ -95,6 +95,7 @@ class EventsService:
                     event_occurrences = RecurrenceService.get_next_all_day_occurrences(
                         event.event_date,
                         event.recurrence_rule,
+                        event.timezone,
                         count=count
                     )
                     
@@ -117,10 +118,56 @@ class EventsService:
                         create_event.id,
                         occurrence_data
                     )
-                    logger.info("All-day event occurrences created successfully")
                     
+                logger.info("All-day event occurrences created successfully")
+                    
+                    
+            else:
                 
+                if event.is_recurring:
+                    
+                    if event.recurrence_rule is None:
+                        raise ValueError("recurrence rule not found")
+                    
+                    event_occurrences = RecurrenceService.get_next_occurrences(
+                        event.starts_at,
+                        event.ends_at,
+                        event.recurrence_rule,
+                        event.timezone,
+                        count=count
+                    )
+                    
+                else:
+                    
+                    event_occurrences = [
+                        EventOccurrence(
+                            starts_at=event.starts_at,
+                            ends_at=event.ends_at
+                        )
+                    ]
+                    
+                for event_occurrence in event_occurrences:
+                    
+                    occurrence_data = CreateEventOccurrenceSchema(
+                        starts_at=event_occurrence.starts_at,
+                        ends_at=event_occurrence.ends_at
+                    )
+                    
+                    await self.event_occurrence_service.create_occurrence(
+                        user_id,
+                        create_event.id,
+                        occurrence_data
+                    )
+                    
+                logger.info("Event occurrences created successfully")
             
+            await self.db.commit()
+            await self.db.refresh(create_event)
+            
+            logger.info("New event created successfully")
+
+            return create_event
+
         except SQLAlchemyError:
             await self.db.rollback()
             logger.exception("Database error while event creating")
