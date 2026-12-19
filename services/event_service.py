@@ -69,6 +69,25 @@ class EventsService:
             
             )
             
+            for event_occurrence in event_occurrences:
+                occurrence_data = CreateEventOccurrenceSchema(
+                    starts_at=event_occurrence.starts_at,
+                    ends_at=event_occurrence.ends_at
+                )
+                
+                try:
+                    
+                    created_occurrences = await self.event_occurrence_service.create_occurrence(
+                        user_id,
+                        new_event.id,
+                        occurrence_data
+                    )
+                    
+                except SQLAlchemyError:
+                    await self.db.rollback()
+                    logger.exception("Database error while creating event occurrences")
+                    raise
+            
         elif event.is_recurring and event.recurrence_rule and event.is_all_day and event.event_date:
             
             event_occurrences = RecurrenceService.get_next_all_day_occurrences(
@@ -78,6 +97,19 @@ class EventsService:
                 count
             )
             
+            try:
+                                
+                created_occurrences = await self.event_occurrence_service.create_occurrence(
+                    user_id,
+                    new_event.id,
+                    occurrence_data
+                )
+                
+            except SQLAlchemyError:
+                await self.db.rollback()
+                logger.exception("Database error while creating event occurrences")
+                raise
+            
         elif not event.is_recurring and not event.recurrence_rule and event.is_all_day and event.event_date:
             
             
@@ -85,11 +117,18 @@ class EventsService:
                 occurrence_date= event.event_date
             )
             
-            event_occurrences = await self.event_occurrence_service.create_occurrence(
-                user_id,
-                new_event.id,
-                occurrence_event_data
-            )
+            try:
+            
+                created_occurrences = await self.event_occurrence_service.create_occurrence(
+                    user_id,
+                    new_event.id,
+                    occurrence_event_data
+                )
+            
+            except SQLAlchemyError:
+                await self.db.rollback()
+                logger.exception("Database error while creating event occurrences")
+                raise
             
         elif not event.is_recurring and not event.recurrence_rule and not event.is_all_day and event.event_date:
             
@@ -98,12 +137,20 @@ class EventsService:
                 ends_at=event.ends_at
             )
             
-            event_occurrences = await self.event_occurrence_service.create_occurrence(
-                user_id,
-                new_event.id,
-                occurrence_event_data
+            
+            try:
                 
-            )
+                created_occurrences = await self.event_occurrence_service.create_occurrence(
+                    user_id,
+                    new_event.id,
+                    occurrence_event_data
+                    
+                )
+                
+            except SQLAlchemyError:
+                await self.db.rollback()
+                logger.exception("Database error while creating event occurrences")
+                raise
             
         else:
             raise ValueError("Invalid input detected")
@@ -113,6 +160,7 @@ class EventsService:
             created_event = await self.events_repository.create(new_event)
             await self.db.commit()
             await self.db.refresh(created_event)
+            await self.db.refresh(created_occurrences)
             logger.info("New event has created successfully")
             
             return created_event
