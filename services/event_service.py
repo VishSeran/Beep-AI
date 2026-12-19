@@ -27,7 +27,7 @@ class EventsService:
         self.event_occurrence_service = EventOccurrenceService(db)
         logger.info("Event Occurrence service has initiated")
     
-    async def create_event(self, user_id:uuid.UUID , event:CreateEventSchema, count: int) -> Events:
+    async def create_event(self, user_id:uuid.UUID , event:CreateEventSchema, count: int):
         
         if not event:
             raise InvalidEventError("Invalid event")
@@ -35,14 +35,41 @@ class EventsService:
         if not user_id:
             raise ValueError("User ID not found")
         
-        if event.ends_at and event.starts_at and event.ends_at <= event.starts_at:
-            raise InvalidEventError("Event end time must be after start time")
+        if event.is_all_day:
+            
+            if event.starts_at is not None or event.ends_at is not None:
+                raise InvalidEventError(
+                    "All-day events must not include start or end times"
+                )
+
+            if event.event_date is None:
+                raise InvalidEventError(
+                    "Timed events require start and end times"
+                )
+                
+        else:
+            if event.starts_at is None or event.ends_at is None:
+                raise InvalidEventError(
+                    "Timed events require start and end times"
+                )
+
+            if event.ends_at <= event.starts_at:
+                raise InvalidEventError(
+                    "Event end time must be after start time"
+                )
+                
+        if event.is_recurring and not event.recurrence_rule:
+            raise InvalidEventError(
+                "Recurrence rule is required for recurring events"
+            )
+            
+        if not event.is_recurring and event.recurrence_rule:
+            raise InvalidEventError(
+                "Non-recurring events cannot have a recurrence rule"
+            )
         
-        if event.is_all_day and event.starts_at or event.ends_at:
-            raise InvalidEventError("All-day event must not include start or end time")
-        
-        if not event.is_all_day and not event.starts_at or not event.ends_at:
-            raise InvalidEventError("Start or end time not found")
+        if count < 1 or count > 100:
+            raise ValueError("Count must be between 1 and 100")
         
         event_data = event.model_dump()
 
@@ -56,118 +83,47 @@ class EventsService:
         
         logger.info("New event object has created")
         
-        event_occurrences: list[EventOccurrence] | list[AllDayOccurrence] | EventOccurrences
-        
-        if event.is_recurring and event.recurrence_rule and not event.is_all_day:
-            
-            event_occurrences = RecurrenceService.get_next_occurrences(
-                
-                event.starts_at,
-                event.ends_at,
-                event.recurrence_rule,
-                event.timezone
-            
-            )
-            
-            for event_occurrence in event_occurrences:
-                occurrence_data = CreateEventOccurrenceSchema(
-                    starts_at=event_occurrence.starts_at,
-                    ends_at=event_occurrence.ends_at
-                )
-                
-                try:
-                    
-                    created_occurrences = await self.event_occurrence_service.create_occurrence(
-                        user_id,
-                        new_event.id,
-                        occurrence_data
-                    )
-                    
-                except SQLAlchemyError:
-                    await self.db.rollback()
-                    logger.exception("Database error while creating event occurrences")
-                    raise
-            
-        elif event.is_recurring and event.recurrence_rule and event.is_all_day and event.event_date:
-            
-            event_occurrences = RecurrenceService.get_next_all_day_occurrences(
-                event.event_date,
-                event.recurrence_rule,
-                event.timezone,
-                count
-            )
-            
-            try:
-                                
-                created_occurrences = await self.event_occurrence_service.create_occurrence(
-                    user_id,
-                    new_event.id,
-                    occurrence_data
-                )
-                
-            except SQLAlchemyError:
-                await self.db.rollback()
-                logger.exception("Database error while creating event occurrences")
-                raise
-            
-        elif not event.is_recurring and not event.recurrence_rule and event.is_all_day and event.event_date:
-            
-            
-            occurrence_event_data = CreateEventOccurrenceSchema(
-                occurrence_date= event.event_date
-            )
-            
-            try:
-            
-                created_occurrences = await self.event_occurrence_service.create_occurrence(
-                    user_id,
-                    new_event.id,
-                    occurrence_event_data
-                )
-            
-            except SQLAlchemyError:
-                await self.db.rollback()
-                logger.exception("Database error while creating event occurrences")
-                raise
-            
-        elif not event.is_recurring and not event.recurrence_rule and not event.is_all_day and event.event_date:
-            
-            occurrence_event_data = CreateEventOccurrenceSchema(
-                starts_at=event.starts_at,
-                ends_at=event.ends_at
-            )
-            
-            
-            try:
-                
-                created_occurrences = await self.event_occurrence_service.create_occurrence(
-                    user_id,
-                    new_event.id,
-                    occurrence_event_data
-                    
-                )
-                
-            except SQLAlchemyError:
-                await self.db.rollback()
-                logger.exception("Database error while creating event occurrences")
-                raise
-            
-        else:
-            raise ValueError("Invalid input detected")
-        
         try:
             
-            created_event = await self.events_repository.create(new_event)
-            await self.db.commit()
-            await self.db.refresh(created_event)
-            await self.db.refresh(created_occurrences)
-            logger.info("New event has created successfully")
+            create_event = await self.events_repository.create(new_event)
             
-            return created_event
-        
+            
+            if event.is_all_day:
+                
+                if event.is_recurring:
+                    
+                    event_occurrences = RecurrenceService.get_next_all_day_occurrences(
+                        event.event_date,
+                        event.recurrence_rule,
+                        count=count
+                    )
+                    
+                    
+                else:
+                    event_occurrences = [
+                        AllDayOccurrence(
+                            occurrence_date=event.event_date
+                        )
+                    ]
+                    
+                for event_occurrence in event_occurrences:
+                    
+                    occurrence_data = CreateEventOccurrenceSchema(
+                        occurrence_date=event_occurrence.occurrence_date
+                    )
+                    
+                    await self.event_occurrence_service.create_occurrence(
+                        user_id,
+                        create_event.id,
+                        occurrence_data
+                    )
+                    logger.info("All-day event occurrences created successfully")
+                    
+                
+            
         except SQLAlchemyError:
             await self.db.rollback()
-            logger.info("Database error while creating new event")
+            logger.exception("Database error while event creating")
             raise
         
         
