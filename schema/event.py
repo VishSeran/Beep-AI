@@ -6,6 +6,13 @@ from enums.enums import EventCategories, EventPriority
 
 
 class CreateEventSchema(BaseModel):
+    
+    
+    model_config = ConfigDict(
+        json_encoders={
+            datetime: lambda value: value.isoformat()
+        }
+    )
 
     title: str = Field(min_length=1, max_length=100)
     description: str | None = None
