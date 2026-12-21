@@ -113,6 +113,7 @@ class EventsService:
                 for event_occurrence in event_occurrences:
                     
                     occurrence_data = CreateEventOccurrenceSchema(
+                        title=new_event.title,
                         occurrence_date=event_occurrence.occurrence_date
                     )
                     
@@ -152,6 +153,7 @@ class EventsService:
                 for event_occurrence in event_occurrences:
                     
                     occurrence_data = CreateEventOccurrenceSchema(
+                        title=new_event.title,
                         starts_at=event_occurrence.starts_at,
                         ends_at=event_occurrence.ends_at
                     )

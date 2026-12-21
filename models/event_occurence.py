@@ -69,6 +69,12 @@ class EventOccurrences(Base):
         index=True
     )
     
+    title: Mapped[str | None] = mapped_column(
+        
+        String(length=100),
+        nullable=True
+    )
+    
     starts_at: Mapped[datetime | None] = mapped_column(
         
         DateTime(timezone=True),
@@ -99,7 +105,7 @@ class EventOccurrences(Base):
     
     notifications: Mapped[list["EventNotification"]] = relationship(
         "EventNotification",
-        back_populates="event",
+        back_populates="occurrence",
         cascade="all, delete-orphan",
         passive_deletes=True
         
