@@ -7,7 +7,7 @@ class EventCategories(StrEnum):
     MEETING = "meeting"
     BIRTHDAY = "birthday"
     ANNIVERSARY = "anniversary"
-    PAYMENT = "payment"
+    PAYMENTS = "payments"
     APPOINTMENT = "appointment"
     HEALTH = "health"
     WORK = "work"
