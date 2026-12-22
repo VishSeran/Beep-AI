@@ -2,13 +2,14 @@
 
 import uuid
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from configs.logger import get_logger
+from exceptions.event_occurrence import EventOccurrenceNotFoundError
 from models.event_occurence import EventOccurrences
 from repositories.event_occurrences import EventOccurrencesRepository
 from schema.event_occurrence import CreateEventOccurrenceSchema
-
 
 logger = get_logger("occurrence-service")
 
@@ -58,3 +59,22 @@ class EventOccurrenceService:
             raise
         
         
+    async def get_occurrence_by_id(self, id: uuid.UUID):
+        
+        if not id:
+            raise ValueError("Event occurrence ID not found")
+        
+        try:
+            
+            event_occurrenced = await self.occurrence_repository.get_by_id(id)
+            
+            if not event_occurrenced:
+                raise EventOccurrenceNotFoundError("Occurrence not found")
+            
+            logger.info("Occurrence event found")
+            return event_occurrenced
+            
+        except SQLAlchemyError:
+            await self.db.rollback()
+            logger.exception("Database error while occurrence retrieveing")
+            raise

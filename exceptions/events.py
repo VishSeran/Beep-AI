@@ -9,3 +9,4 @@ class InvalidEventError(EventsError):
 
 class EventNotFoundError(EventsError):
     pass
+
