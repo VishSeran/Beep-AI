@@ -1,12 +1,13 @@
-
-
 import uuid
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from configs.logger import get_logger
-from exceptions.event_occurrence import EventOccurrenceNotFoundError, EventOccurrencesNotFoundError
+from exceptions.event_occurrence import (
+    EventOccurrenceNotFoundError,
+    EventOccurrencesNotFoundError,
+)
 from models.event_occurence import EventOccurrences
 from repositories.event_occurrences import EventOccurrencesRepository
 from schema.event_occurrence import CreateEventOccurrenceSchema
@@ -105,3 +106,24 @@ class EventOccurrenceService:
             await self.db.rollback()
             logger.exception("Database error while all occurrences retrieveing")
             raise
+        
+        
+    async def delete_occurrence(self, occurrence_id: uuid.UUID):
+        
+        if not occurrence_id:
+            raise ValueError('Occurrence ID not found')
+        
+        try:
+            event_occurence = await self.get_occurrence_by_id(occurrence_id)
+            await self.occurrence_repository.delete(event_occurence)
+            await self.db.commit()
+            
+            logger.info(f"{occurrence_id} has deleted successfully")
+            
+        
+        except SQLAlchemyError:
+            await self.db.rollback()
+            logger.exception("Database error while deleting occurrence")
+            raise
+        
+        
