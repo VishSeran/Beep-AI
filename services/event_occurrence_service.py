@@ -148,3 +148,7 @@ class EventOccurrenceService:
             await self.db.rollback()
             logger.exception("Database error while deleting occurrences")
             raise
+        
+        
+        
+    async def update_event_occurrences(self)
