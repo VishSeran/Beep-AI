@@ -183,48 +183,18 @@ class EventsService:
                            user_id:uuid.UUID , 
                            event_id:uuid.UUID, update_event_data:UpdateEventSchema) -> Events:
             
-            if not event_id:
-                raise InvalidEventError("Invalid event")
-            
             if not user_id:
                 raise ValueError("User ID not found")
             
-            event_data = update_event_data.model_dump()
+            if not event_id:
+                raise ValueError("Event ID not found")
+            
+            if update_event_data is None:
+                raise ValueError("Event update data not found")
+            
+            
             
             try:
-                
-                existing_event = await self.events_repository.get_event_by_id(
-                    user_id,
-                    event_id
-                )
-                
-                if not existing_event:
-                    raise EventNotFoundError("Event not found")
-                
-                logger.info("Existing event has fetched successfully")
-                
-                new_starts_at = event_data.get(
-                                "starts_at",
-                                existing_event.starts_at
-                                )
-                
-                new_ends_at = event_data.get(
-                    "ends_at",
-                    existing_event.ends_at
-                )
-                
-                if new_ends_at <= new_starts_at:
-                    raise InvalidEventError("Event end time must be after start time")
-                
-                updated_event = await self.events_repository.update_event(
-                    existing_event,
-                    event_data
-                )
-                await self.db.commit()
-                await self.db.refresh(updated_event)
-                
-                logger.info("Event has updated successfully")
-                return updated_event
                 
             
             except SQLAlchemyError:

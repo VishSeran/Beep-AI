@@ -46,4 +46,5 @@ class UpdateEventSchema(BaseModel):
 
     is_all_day: bool | None = None
     is_recurring: bool | None = None
+    event_date: date | None = None
     recurrence_rule: str | None = None
