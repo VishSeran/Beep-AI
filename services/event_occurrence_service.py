@@ -6,7 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from configs.logger import get_logger
-from exceptions.event_occurrence import EventOccurrenceNotFoundError
+from exceptions.event_occurrence import EventOccurrenceNotFoundError, EventOccurrencesNotFoundError
 from models.event_occurence import EventOccurrences
 from repositories.event_occurrences import EventOccurrencesRepository
 from schema.event_occurrence import CreateEventOccurrenceSchema
@@ -68,7 +68,7 @@ class EventOccurrenceService:
             
             event_occurrenced = await self.occurrence_repository.get_by_id(id)
             
-            if not event_occurrenced:
+            if event_occurrenced is None:
                 raise EventOccurrenceNotFoundError("Occurrence not found")
             
             logger.info("Occurrence event found")
@@ -77,4 +77,31 @@ class EventOccurrenceService:
         except SQLAlchemyError:
             await self.db.rollback()
             logger.exception("Database error while occurrence retrieveing")
+            raise
+        
+        
+    async def get_all_by_event_id(self, event_id: uuid.UUID, user_id: uuid.UUID):
+        
+        if not event_id:
+            raise ValueError('Event ID not found')
+        
+        if not user_id:
+            raise ValueError("User ID not found")
+        
+        try:
+            
+            all_occurrences = await self.occurrence_repository.get_by_event_id(
+                event_id,
+                user_id
+            )
+            
+            if all_occurrences is None:
+                raise EventOccurrencesNotFoundError("No any events found")
+            
+            logger.info("Relevant events are fetched successfully")
+            return all_occurrences
+            
+        except SQLAlchemyError:
+            await self.db.rollback()
+            logger.exception("Database error while all occurrences retrieveing")
             raise

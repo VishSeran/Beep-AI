@@ -5,3 +5,6 @@ class EventOccurrencesError(Exception):
     
 class EventOccurrenceNotFoundError(EventOccurrencesError):
     pass
+
+class EventOccurrencesNotFoundError(EventOccurrencesError):
+    pass
