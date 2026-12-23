@@ -120,10 +120,31 @@ class EventOccurrenceService:
             
             logger.info(f"{occurrence_id} has deleted successfully")
             
-        
         except SQLAlchemyError:
             await self.db.rollback()
             logger.exception("Database error while deleting occurrence")
             raise
         
         
+    async def delet_by_event_id(self, event_id:uuid.UUID, user_id:uuid.UUID):
+        
+        if not event_id:
+                    raise ValueError('Event ID not found')
+                
+        if not user_id:
+            raise ValueError("User ID not found")
+        
+        try:
+            
+            await self.occurrence_repository.delete_by_event_id(
+                event_id,
+                user_id
+            )
+            
+            await self.db.commit()
+            logger.info(f"Occurrences related to event id:{event_id} has deleted successfully")
+            
+        except SQLAlchemyError:
+            await self.db.rollback()
+            logger.exception("Database error while deleting occurrences")
+            raise
